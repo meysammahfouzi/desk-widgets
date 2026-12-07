@@ -2,6 +2,11 @@ import SwiftUI
 
 /// The clock page: a round analog clock on the left, the weekday and date on the right.
 struct ClockFace: View {
+    @EnvironmentObject var settings: AppSettings
+    @Environment(\.colorScheme) private var scheme
+
+    private var ink: Ink { .current(glass: settings.glass, scheme: scheme) }
+
     var body: some View {
         // Redraws once a second, which is all a ticking second hand needs.
         TimelineView(.periodic(from: .now, by: 1)) { context in
@@ -18,12 +23,12 @@ struct ClockFace: View {
                 .font(.system(size: 42, weight: .bold))
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
-                .foregroundColor(Color(hex: 0xE8F1FB))
+                .foregroundColor(ink.strong)
             Text(ClockFormat.dayMonth(date))
                 .font(.system(size: 28, weight: .semibold))
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
-                .foregroundColor(Color(hex: 0xC3D2E0))
+                .foregroundColor(ink.soft)
         }
         .frame(width: 148, height: 148, alignment: .center)
     }
