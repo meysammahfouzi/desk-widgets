@@ -5,6 +5,17 @@ windows and holds a few pages. The look is the same
 glossy-segment style as [Ring Meter](https://github.com/meysammahfouzi/ring-meter-mac), which
 this project grew out of.
 
+<table>
+  <tr>
+    <th align="center">Solid</th>
+    <th align="center">Glass</th>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/desk-widgets-solid.png" width="260" alt="Solid dark panel"></td>
+    <td align="center"><img src="docs/desk-widgets-glass.png" width="260" alt="Glass panel"></td>
+  </tr>
+</table>
+
 ## Pages
 
 | Page | Widget |
