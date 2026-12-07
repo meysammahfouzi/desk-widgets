@@ -22,10 +22,9 @@ this project grew out of.
 | --- | --- |
 | **Clock** | Analog clock with the weekday and date |
 | **Timer** | Countdown ring. Click 5, 10, 15, 25, 30 or 60 min to start; pause, add a minute or cancel while it runs |
-| **Remote** | CPU and RAM rings of a Linux machine you reach over SSH (see [Remote page](#remote-page)) |
 
 Planned: Pomodoro, weather for your city, calendar, public IP with a flag.
-For a monitor of this Mac, see [Ring Meter](https://github.com/meysammahfouzi/ring-meter-mac),
+For a CPU and RAM monitor, see [Ring Meter](https://github.com/meysammahfouzi/ring-meter-mac),
 which is a separate app.
 
 ## Features
@@ -41,26 +40,6 @@ which is a separate app.
 - **Glass background** (optional). A blurred, semi-transparent panel that follows your light or
   dark appearance setting.
 - **No Dock icon, no menu bar item.** Everything is in the right-click menu.
-
-## Remote page
-
-Right-click and pick a machine under **Remote host**. The list is the `Host` aliases in your
-`~/.ssh/config` (patterns such as `Host *` are skipped, and `Include` lines are not followed).
-The choice is remembered. Nothing is read from your keys: the system `ssh` does the login with
-your own config and agent, in batch mode, so it never asks for a password. If the key needs a
-passphrase, load it into the agent first (`ssh-add`).
-
-While the Remote page is showing, the app runs this one fixed command on the machine every
-3 seconds, over a connection that `ssh` keeps open (`ControlMaster`), so there is no new login each time:
-
-```sh
-head -n 1 /proc/stat; grep -E '^(MemTotal|MemAvailable):' /proc/meminfo
-```
-
-CPU is the busy share between two readings; RAM is `1 - MemAvailable / MemTotal`. Output and host
-names are never logged. When there is no fresh reading the rings show a status instead of old
-numbers: *No host*, *Connecting*, *Offline*, *Auth failed* or *Timed out*. Only Linux machines
-work for now.
 
 ## Requirements
 
@@ -92,10 +71,7 @@ Sources/DeskWidgets/
   ClockViews.swift     Clock page (and a time zones panel, not shown yet)
   TimerState.swift     countdown logic, alert sound and notification
   TimerViews.swift     Timer page: ring, preset and control buttons
-  RemoteSampler.swift  runs ssh on a timer, parses /proc/stat and /proc/meminfo
-  RemoteViews.swift    Remote page: CPU and RAM rings and their status text
-  SSHConfig.swift      reads Host aliases from ~/.ssh/config
-  Settings.swift       remembered settings (glass on/off, remote host)
+  Settings.swift       remembered settings (glass on/off)
 ```
 
 Adding a module means adding a case to `Module` in `Deck.swift`, a face view for the widget and
