@@ -2,23 +2,20 @@ import SwiftUI
 
 /// The things the widget can show. Each one is a page of the widget with its own drop-down.
 enum Module: String, CaseIterable, Identifiable {
-    case system
     case clock
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
-        case .system: return "System"
-        case .clock:  return "Clock"
+        case .clock: return "Clock"
         }
     }
 
     /// How many panels this module shows in its drop-down.
     var panelCount: Int {
         switch self {
-        case .system: return 2   // top CPU apps, top memory apps
-        case .clock:  return 1   // time zones
+        case .clock: return 1   // time zones
         }
     }
 }
@@ -41,7 +38,7 @@ final class DeckState: ObservableObject {
         if let savedPage, set.contains(savedPage) {
             page = savedPage
         } else {
-            page = Module.allCases.first { set.contains($0) } ?? .system
+            page = Module.allCases.first { set.contains($0) } ?? .clock
         }
     }
 

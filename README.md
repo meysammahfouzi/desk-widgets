@@ -9,10 +9,11 @@ this project grew out of.
 
 | Page | Widget | Drop-down (arrow on the bottom edge) |
 | --- | --- | --- |
-| **System** | CPU and RAM rings | Top three apps by CPU, and by memory |
 | **Clock** | Analog clock with the weekday and date | Time zones with the offset from here |
 
 Planned: timer and Pomodoro, weather for your city, calendar, public IP with a flag.
+For a CPU and RAM monitor, see [Ring Meter](https://github.com/meysammahfouzi/ring-meter-mac),
+which is a separate app.
 
 ## Features
 
@@ -21,7 +22,7 @@ Planned: timer and Pomodoro, weather for your city, calendar, public IP with a f
 - **Pages.** Small dots in the bottom-left corner switch between the modules you have turned on.
 - **Drop-down.** The arrow on the bottom edge opens panels under the widget. The widget stays
   put and the window grows downward.
-- **Modules.** Right-click and use **Modules** to turn pages on or off. At least one stays on.
+- **Modules.** Once there is more than one page, right-click and use **Modules** to turn pages on or off. At least one stays on.
 - **Resizable** from 30% to 200% in the right-click menu, or by dragging an edge.
 - **Glass background** (optional). A blurred, semi-transparent panel that follows your light or
   dark appearance setting.
@@ -53,10 +54,8 @@ Sources/DeskWidgets/
   App.swift            entry point (accessory app, no Dock icon)
   AppDelegate.swift    floating panel, sizing, glass blur layer, drop-down resizing
   Deck.swift           the list of modules, which are on, current page, drop-down state
-  MeterView.swift      widget shell, System page, panels, page dots, glass styling
+  MeterView.swift      widget shell, panels, page dots, glass styling
   ClockViews.swift     Clock page and time zones panel
-  SystemSampler.swift  CPU, memory and swap sampling
-  ProcessMonitor.swift top CPU and memory apps
   Settings.swift       remembered settings (glass on/off)
 ```
 

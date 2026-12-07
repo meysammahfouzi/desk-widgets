@@ -81,12 +81,14 @@ struct ScaledMeter: View {
                             ))
                         }
                     }
-                    Menu("Modules") {
-                        ForEach(Module.allCases) { module in
-                            Toggle(module.title, isOn: Binding(
-                                get: { deck.enabled.contains(module) },
-                                set: { deck.setEnabled(module, $0) }
-                            ))
+                    if Module.allCases.count > 1 {
+                        Menu("Modules") {
+                            ForEach(Module.allCases) { module in
+                                Toggle(module.title, isOn: Binding(
+                                    get: { deck.enabled.contains(module) },
+                                    set: { deck.setEnabled(module, $0) }
+                                ))
+                            }
                         }
                     }
                     Toggle("Glass background", isOn: $settings.glass)
@@ -105,8 +107,7 @@ struct MeterView: View {
     var body: some View {
         Group {
             switch deck.page {
-            case .system: SystemFace()
-            case .clock:  ClockFace()
+            case .clock: ClockFace()
             }
         }
         .padding(14)
@@ -114,18 +115,6 @@ struct MeterView: View {
         .overlay(alignment: .bottom) { TrayToggle() }
         .overlay(alignment: .bottomLeading) { PageDots() }
         .fixedSize()
-    }
-}
-
-/// The System page: the CPU and RAM rings.
-struct SystemFace: View {
-    @EnvironmentObject var sampler: SystemSampler
-
-    var body: some View {
-        HStack(spacing: 14) {
-            RingGauge(value: sampler.cpu, label: "CPU")
-            RingGauge(value: sampler.ram, label: "RAM")
-        }
     }
 }
 
@@ -171,64 +160,6 @@ enum LoadTone {
         case .hot:    return (0xFFD9D6, 0xF77B72, 0xDB3B30, 0x7A1E18)
         }
     }
-}
-
-/// One round gauge: a recessed well with 26 glossy pill segments on a 270 degree arc.
-struct RingGauge: View {
-    let value: Double
-    let label: String
-
-    @Environment(\.widgetScale) private var widgetScale
-    @EnvironmentObject private var settings: AppSettings
-
-    /// The CPU / RAM label grows as the widget shrinks, so it stays about 9 pt on screen.
-    private var labelSize: CGFloat {
-        legibleSize(13, scale: widgetScale, cap: 26)
-    }
-
-    private let segmentCount = 26
-    private let sweep = 270.0
-    private let wellSize: CGFloat = 148
-    private let segmentWidth: CGFloat = 7
-    private let segmentLength: CGFloat = 17
-    private let outerRadius: CGFloat = 62
-
-    private var litCount: Int {
-        Int((min(1, max(0, value)) * Double(segmentCount)).rounded())
-    }
-
-    var body: some View {
-        ZStack {
-            well
-
-            ForEach(0..<segmentCount, id: \.self) { index in
-                SegmentPill(on: index < litCount, tone: LoadTone(value: value))
-                    .frame(width: segmentWidth, height: segmentLength)
-                    .offset(y: -(outerRadius - segmentLength / 2))
-                    .frame(width: wellSize, height: wellSize)
-                    .rotationEffect(.degrees(
-                        -sweep / 2 + Double(index) * sweep / Double(segmentCount - 1)
-                    ))
-                    .animation(.easeOut(duration: 0.25), value: litCount)
-            }
-
-            Text("\(Int((min(1, max(0, value)) * 100).rounded()))")
-                .font(.system(size: 30, weight: .bold))
-                .monospacedDigit()
-                .foregroundColor(Color(hex: 0xE8F1FB))
-
-            Text(label)
-                .font(.system(size: labelSize, weight: .semibold))
-                .tracking(1.2)
-                .foregroundColor(Color(hex: 0xC3D2E0))
-                .offset(y: 54)
-        }
-        .frame(width: wellSize, height: wellSize)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(label) \(Int((value * 100).rounded())) percent")
-    }
-
-    private var well: some View { GaugeWell() }
 }
 
 /// The dark recessed circle behind a gauge or the clock face.
@@ -362,20 +293,11 @@ struct PanelBackground: View {
     }
 }
 
-/// Small arrow on the bottom edge of the widget. It opens and closes the list of top apps,
-/// and lights up amber or red when CPU or RAM is running high.
+/// Small arrow on the bottom edge of the widget. It opens and closes the drop-down.
 struct TrayToggle: View {
-    @EnvironmentObject var sampler: SystemSampler
     @EnvironmentObject var deck: DeckState
 
-    private var tint: Color {
-        guard deck.page == .system else { return Color.white.opacity(0.6) }
-        switch LoadTone(value: max(sampler.cpu, sampler.ram)) {
-        case .normal: return Color.white.opacity(0.6)
-        case .warm:   return Color(hex: LoadTone.warm.colors.mid)
-        case .hot:    return Color(hex: LoadTone.hot.colors.mid)
-        }
-    }
+    private var tint: Color { Color.white.opacity(0.6) }
 
     var body: some View {
         Button {
@@ -400,30 +322,7 @@ struct DrawerView: View {
 
     var body: some View {
         switch deck.page {
-        case .system: ProcessTray()
-        case .clock:  ZonesPanel()
-        }
-    }
-}
-
-/// System drop-down: one panel with the apps using the most CPU, and one below it for memory.
-struct ProcessTray: View {
-    @EnvironmentObject var monitor: ProcessMonitor
-
-    var body: some View {
-        VStack(spacing: WidgetLayout.trayGap) {
-            ListPanel(title: "CPU", rows: monitor.topCPU.map {
-                PanelRow(id: $0.name, name: $0.name, value: String(format: "%.0f%%", $0.cpu))
-            })
-            ListPanel(title: "RAM", rows: monitor.topMemory.map {
-                PanelRow(
-                    id: $0.name,
-                    name: $0.name,
-                    value: $0.memoryMB >= 1024
-                        ? String(format: "%.1f GB", $0.memoryMB / 1024)
-                        : String(format: "%.0f MB", $0.memoryMB)
-                )
-            })
+        case .clock: ZonesPanel()
         }
     }
 }

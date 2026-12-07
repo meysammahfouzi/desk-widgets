@@ -148,9 +148,7 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    private let sampler = SystemSampler()
     private let settings = AppSettings.shared
-    private let monitor = ProcessMonitor()
     private let deck = DeckState()
     private var panel: FloatingPanel?
     private var cancellables = Set<AnyCancellable>()
@@ -158,17 +156,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let panelName = "DeskWidgetsPanel"
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        sampler.start()
-
         let stored = UserDefaults.standard.object(forKey: "scale") as? Double ?? 1
         let scale = CGFloat(min(3, max(0.25, stored)))
 
         let panel = FloatingPanel(scale: scale)
         let hosting = NSHostingView(
             rootView: ScaledMeter()
-                .environmentObject(sampler)
                 .environmentObject(settings)
-                .environmentObject(monitor)
                 .environmentObject(deck)
         )
         hosting.sizingOptions = []   // the window decides the size, not the SwiftUI content
@@ -194,11 +188,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             .store(in: &cancellables)
 
         // Grow or shrink the window under the widget as the drop-down opens, closes or changes page.
-        // The panels shown depend on the page; the app list is only measured while it is on screen.
+        // The number of panels shown depends on the page.
         Publishers.CombineLatest(deck.$isOpen, deck.$page)
-            .sink { [weak self, weak panel] open, page in
+            .sink { [weak panel] open, page in
                 panel?.setTray(panels: open ? page.panelCount : 0)
-                self?.monitor.isActive = open && page == .system
             }
             .store(in: &cancellables)
 
