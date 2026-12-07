@@ -1,15 +1,15 @@
 # Desk Widgets
 
 A small always-on-top widget for macOS, built with Swift and SwiftUI. It floats above your
-windows and holds a few pages, each with its own drop-down panel. The look is the same
+windows and holds a few pages. The look is the same
 glossy-segment style as [Ring Meter](https://github.com/meysammahfouzi/ring-meter-mac), which
 this project grew out of.
 
 ## Pages
 
-| Page | Widget | Drop-down (arrow on the bottom edge) |
-| --- | --- | --- |
-| **Clock** | Analog clock with the weekday and date | Time zones with the offset from here |
+| Page | Widget |
+| --- | --- |
+| **Clock** | Analog clock with the weekday and date |
 
 Planned: timer and Pomodoro, weather for your city, calendar, public IP with a flag.
 For a CPU and RAM monitor, see [Ring Meter](https://github.com/meysammahfouzi/ring-meter-mac),
@@ -20,8 +20,6 @@ which is a separate app.
 - **Always on top.** Floats above other windows, on every Space and over full-screen apps.
   It never takes focus from the app you are working in.
 - **Pages.** Small dots in the bottom-left corner switch between the modules you have turned on.
-- **Drop-down.** The arrow on the bottom edge opens panels under the widget. The widget stays
-  put and the window grows downward.
 - **Modules.** Once there is more than one page, right-click and use **Modules** to turn pages on or off. At least one stays on.
 - **Resizable** from 30% to 200% in the right-click menu, or by dragging an edge.
 - **Glass background** (optional). A blurred, semi-transparent panel that follows your light or
@@ -55,7 +53,7 @@ Sources/DeskWidgets/
   AppDelegate.swift    floating panel, sizing, glass blur layer, drop-down resizing
   Deck.swift           the list of modules, which are on, current page, drop-down state
   MeterView.swift      widget shell, panels, page dots, glass styling
-  ClockViews.swift     Clock page and time zones panel
+  ClockViews.swift     Clock page (and a time zones panel, not shown yet)
   Settings.swift       remembered settings (glass on/off)
 ```
 

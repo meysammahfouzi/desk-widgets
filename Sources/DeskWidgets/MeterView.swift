@@ -114,8 +114,8 @@ struct ScaledMeter: View {
     }
 }
 
-/// The widget itself: a rounded panel showing the current page, with the drop-down arrow
-/// and the page dots along its bottom edge.
+/// The widget itself: a rounded panel showing the current page, with the page dots
+/// along its bottom edge.
 struct MeterView: View {
     @EnvironmentObject var deck: DeckState
 
@@ -127,7 +127,6 @@ struct MeterView: View {
         }
         .padding(14)
         .background(PanelBackground())
-        .overlay(alignment: .bottom) { TrayToggle() }
         .overlay(alignment: .bottomLeading) { PageDots() }
         .fixedSize()
     }
@@ -312,32 +311,7 @@ struct PanelBackground: View {
     }
 }
 
-/// Small arrow on the bottom edge of the widget. It opens and closes the drop-down.
-struct TrayToggle: View {
-    @EnvironmentObject var deck: DeckState
-    @EnvironmentObject var settings: AppSettings
-    @Environment(\.colorScheme) private var scheme
-
-    private var tint: Color { Ink.current(glass: settings.glass, scheme: scheme).strong.opacity(0.65) }
-
-    var body: some View {
-        Button {
-            deck.toggleDropDown()
-        } label: {
-            Image(systemName: "chevron.down")
-                .font(.system(size: 15, weight: .heavy))
-                .foregroundColor(tint)
-                .rotationEffect(.degrees(deck.isOpen ? 180 : 0))
-                .frame(width: 56, height: 22)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .padding(.bottom, 0)
-        .help(deck.isOpen ? "Close" : "Open")
-    }
-}
-
-/// What is under the widget when the arrow is open: depends on the current page.
+/// What is under the widget when the drop-down is open: depends on the current page.
 struct DrawerView: View {
     @EnvironmentObject var deck: DeckState
 
