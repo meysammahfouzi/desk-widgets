@@ -10,7 +10,13 @@ final class AppSettings: ObservableObject {
         didSet { UserDefaults.standard.set(glass, forKey: "glass") }
     }
 
+    /// The `Host` alias from `~/.ssh/config` shown on the Remote page (nil = none chosen).
+    @Published var remoteHost: String? {
+        didSet { UserDefaults.standard.set(remoteHost, forKey: "remoteHost") }
+    }
+
     private init() {
         glass = UserDefaults.standard.bool(forKey: "glass")
+        remoteHost = UserDefaults.standard.string(forKey: "remoteHost")
     }
 }

@@ -151,6 +151,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let settings = AppSettings.shared
     private let deck = DeckState()
     private let timerState = TimerState()
+    private let remote = RemoteSampler()
     private var panel: FloatingPanel?
     private var cancellables = Set<AnyCancellable>()
 
@@ -166,6 +167,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 .environmentObject(settings)
                 .environmentObject(deck)
                 .environmentObject(timerState)
+                .environmentObject(remote)
         )
         hosting.sizingOptions = []   // the window decides the size, not the SwiftUI content
         panel.install(content: hosting)
@@ -197,6 +199,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             .store(in: &cancellables)
 
+        // Read the remote machine only while the Remote page is showing and a host is chosen.
+        Publishers.CombineLatest(deck.$page, settings.$remoteHost)
+            .sink { [weak self] page, host in
+                self?.remote.configure(host: host, active: page == .remote)
+            }
+            .store(in: &cancellables)
+
         // Remember the size the user picked (menu or edge drag).
         NotificationCenter.default
             .publisher(for: NSWindow.didResizeNotification, object: panel)
@@ -205,6 +214,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 UserDefaults.standard.set(Double(panel.scale), forKey: "scale")
             }
             .store(in: &cancellables)
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        remote.shutdown()
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }

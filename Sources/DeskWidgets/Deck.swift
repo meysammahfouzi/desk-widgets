@@ -4,6 +4,7 @@ import SwiftUI
 enum Module: String, CaseIterable, Identifiable {
     case clock
     case timer
+    case remote
 
     var id: String { rawValue }
 
@@ -11,6 +12,7 @@ enum Module: String, CaseIterable, Identifiable {
         switch self {
         case .clock: return "Clock"
         case .timer: return "Timer"
+        case .remote: return "Remote"
         }
     }
 
@@ -18,7 +20,7 @@ enum Module: String, CaseIterable, Identifiable {
     var panelCount: Int {
         switch self {
         case .clock: return 1   // time zones (no way to open it yet)
-        case .timer: return 0
+        case .timer, .remote: return 0
         }
     }
 }
