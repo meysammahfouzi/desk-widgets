@@ -123,6 +123,7 @@ struct MeterView: View {
         Group {
             switch deck.page {
             case .clock: ClockFace()
+            case .timer: TimerFace()
             }
         }
         .padding(14)
@@ -136,9 +137,19 @@ struct MeterView: View {
 struct PageDots: View {
     @EnvironmentObject var deck: DeckState
     @EnvironmentObject var settings: AppSettings
+    @EnvironmentObject var timer: TimerState
     @Environment(\.colorScheme) private var scheme
 
     private var ink: Ink { .current(glass: settings.glass, scheme: scheme) }
+
+    /// A dot is amber while its timer is running or finished, so you can see it from another page.
+    private func dotColor(_ module: Module) -> Color {
+        let selected = module == deck.page
+        if module == .timer, timer.status == .running || timer.status == .finished {
+            return Color(hex: LoadTone.warm.colors.mid).opacity(selected ? 1 : 0.85)
+        }
+        return ink.strong.opacity(selected ? 0.85 : 0.30)
+    }
 
     var body: some View {
         if deck.modules.count > 1 {
@@ -148,7 +159,7 @@ struct PageDots: View {
                         deck.select(module)
                     } label: {
                         Circle()
-                            .fill(ink.strong.opacity(module == deck.page ? 0.85 : 0.30))
+                            .fill(dotColor(module))
                             .frame(width: 7, height: 7)
                             .padding(5)
                             .contentShape(Rectangle())
@@ -318,6 +329,7 @@ struct DrawerView: View {
     var body: some View {
         switch deck.page {
         case .clock: ZonesPanel()
+        case .timer: EmptyView()
         }
     }
 }

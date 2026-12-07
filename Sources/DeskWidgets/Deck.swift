@@ -3,19 +3,22 @@ import SwiftUI
 /// The things the widget can show. Each one is a page of the widget with its own drop-down.
 enum Module: String, CaseIterable, Identifiable {
     case clock
+    case timer
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
         case .clock: return "Clock"
+        case .timer: return "Timer"
         }
     }
 
     /// How many panels this module shows in its drop-down.
     var panelCount: Int {
         switch self {
-        case .clock: return 1   // time zones
+        case .clock: return 1   // time zones (no way to open it yet)
+        case .timer: return 0
         }
     }
 }

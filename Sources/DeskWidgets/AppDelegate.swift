@@ -150,6 +150,7 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private let settings = AppSettings.shared
     private let deck = DeckState()
+    private let timerState = TimerState()
     private var panel: FloatingPanel?
     private var cancellables = Set<AnyCancellable>()
 
@@ -164,6 +165,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             rootView: ScaledMeter()
                 .environmentObject(settings)
                 .environmentObject(deck)
+                .environmentObject(timerState)
         )
         hosting.sizingOptions = []   // the window decides the size, not the SwiftUI content
         panel.install(content: hosting)

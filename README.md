@@ -21,8 +21,9 @@ this project grew out of.
 | Page | Widget |
 | --- | --- |
 | **Clock** | Analog clock with the weekday and date |
+| **Timer** | Countdown ring. Click 5, 10, 15, 25, 30 or 60 min to start; pause, add a minute or cancel while it runs |
 
-Planned: timer and Pomodoro, weather for your city, calendar, public IP with a flag.
+Planned: Pomodoro, weather for your city, calendar, public IP with a flag.
 For a CPU and RAM monitor, see [Ring Meter](https://github.com/meysammahfouzi/ring-meter-mac),
 which is a separate app.
 
@@ -31,6 +32,9 @@ which is a separate app.
 - **Always on top.** Floats above other windows, on every Space and over full-screen apps.
   It never takes focus from the app you are working in.
 - **Pages.** Small dots in the bottom-left corner switch between the modules you have turned on.
+- **Timer alert.** When a timer ends you hear a chime and get a notification (macOS asks for
+  permission the first time). The page dot turns amber while a timer is running, so you can
+  see it from another page.
 - **Modules.** Once there is more than one page, right-click and use **Modules** to turn pages on or off. At least one stays on.
 - **Resizable** from 30% to 200% in the right-click menu, or by dragging an edge.
 - **Glass background** (optional). A blurred, semi-transparent panel that follows your light or
@@ -65,6 +69,8 @@ Sources/DeskWidgets/
   Deck.swift           the list of modules, which are on, current page, drop-down state
   MeterView.swift      widget shell, panels, page dots, glass styling
   ClockViews.swift     Clock page (and a time zones panel, not shown yet)
+  TimerState.swift     countdown logic, alert sound and notification
+  TimerViews.swift     Timer page: ring, preset and control buttons
   Settings.swift       remembered settings (glass on/off)
 ```
 
