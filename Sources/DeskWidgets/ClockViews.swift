@@ -1,47 +1,31 @@
 import SwiftUI
 
-/// The clock page: a round analog clock on the left, digital time and a second city on the right.
+/// The clock page: a round analog clock on the left, the weekday and date on the right.
 struct ClockFace: View {
-    @Environment(\.widgetScale) private var widgetScale
-
-    private let zone = TimeZone(identifier: "Asia/Tehran") ?? TimeZone(identifier: "UTC")!
-
     var body: some View {
         // Redraws once a second, which is all a ticking second hand needs.
         TimelineView(.periodic(from: .now, by: 1)) { context in
             HStack(spacing: 14) {
                 AnalogClock(date: context.date)
-                digital(context.date)
+                dateColumn(context.date)
             }
         }
     }
 
-    private func digital(_ date: Date) -> some View {
-        let small = legibleSize(11, scale: widgetScale, cap: 15)
-        return VStack(alignment: .leading, spacing: 2) {
-            Text(ClockFormat.time(date, in: .current))
-                .font(.system(size: 40, weight: .bold))
-                .monospacedDigit()
+    private func dateColumn(_ date: Date) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(ClockFormat.weekday(date))
+                .font(.system(size: 42, weight: .bold))
                 .lineLimit(1)
-                .minimumScaleFactor(0.7)
+                .minimumScaleFactor(0.6)
                 .foregroundColor(Color(hex: 0xE8F1FB))
-            Text(ClockFormat.date(date, in: .current))
-                .font(.system(size: small + 2, weight: .semibold))
+            Text(ClockFormat.dayMonth(date))
+                .font(.system(size: 28, weight: .semibold))
                 .lineLimit(1)
-                .minimumScaleFactor(0.7)
+                .minimumScaleFactor(0.6)
                 .foregroundColor(Color(hex: 0xC3D2E0))
-            Spacer(minLength: 0)
-            Text(ClockFormat.city(zone).uppercased())
-                .font(.system(size: small, weight: .bold))
-                .tracking(1.2)
-                .foregroundColor(Color(hex: 0x8FA3B8))
-            Text(ClockFormat.time(date, in: zone))
-                .font(.system(size: 24, weight: .semibold))
-                .monospacedDigit()
-                .foregroundColor(Color(hex: 0xE8F1FB))
         }
-        .padding(.vertical, 12)
-        .frame(width: 148, height: 148, alignment: .topLeading)
+        .frame(width: 148, height: 148, alignment: .leading)
     }
 }
 
@@ -130,11 +114,19 @@ enum ClockFormat {
         return formatter.string(from: date)
     }
 
-    static func date(_ date: Date, in zone: TimeZone) -> String {
+    /// "Mon"
+    static func weekday(_ date: Date) -> String {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_GB")
-        formatter.timeZone = zone
-        formatter.dateFormat = "EEE d MMM"
+        formatter.dateFormat = "EEE"
+        return formatter.string(from: date)
+    }
+
+    /// "7 Dec"
+    static func dayMonth(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_GB")
+        formatter.dateFormat = "d MMM"
         return formatter.string(from: date)
     }
 

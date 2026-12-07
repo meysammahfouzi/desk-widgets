@@ -10,7 +10,7 @@ this project grew out of.
 | Page | Widget | Drop-down (arrow on the bottom edge) |
 | --- | --- | --- |
 | **System** | CPU and RAM rings | Top three apps by CPU, and by memory |
-| **Clock** | Analog clock, digital time and date, a second city (Tehran) | Time zones with the offset from here |
+| **Clock** | Analog clock with the weekday and date | Time zones with the offset from here |
 
 Planned: timer and Pomodoro, weather for your city, calendar, public IP with a flag.
 
