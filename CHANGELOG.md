@@ -4,6 +4,8 @@ Hand-written, grouped under **Feature** / **Bug fix** / **Improvement**. Newest 
 
 ## [Unreleased]
 
+## 1.1.1 - 2026-12-07
+
 ### Improvement
 
 - Removed the Remote page (CPU and RAM of a machine over SSH) added in 1.1.0. It was built here by mistake and now lives in [Ring Meter](https://github.com/meysammahfouzi/ring-meter-mac) (ring-meter-mac#1).
