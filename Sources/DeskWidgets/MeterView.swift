@@ -174,13 +174,9 @@ struct PageDots: View {
     }
 }
 
-/// Lit-segment color by load: blue below 70%, amber from 70%, red from 90%.
+/// Lit-segment colors: blue normally, amber when time is running low, red when it is done.
 enum LoadTone {
     case normal, warm, hot
-
-    init(value: Double) {
-        self = value >= 0.9 ? .hot : (value >= 0.7 ? .warm : .normal)
-    }
 
     var colors: (top: UInt32, mid: UInt32, bottom: UInt32, edge: UInt32) {
         switch self {
