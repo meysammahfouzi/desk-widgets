@@ -13,7 +13,7 @@ struct ClockFace: View {
     }
 
     private func dateColumn(_ date: Date) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .center, spacing: 4) {
             Text(ClockFormat.weekday(date))
                 .font(.system(size: 42, weight: .bold))
                 .lineLimit(1)
@@ -25,7 +25,7 @@ struct ClockFace: View {
                 .minimumScaleFactor(0.6)
                 .foregroundColor(Color(hex: 0xC3D2E0))
         }
-        .frame(width: 148, height: 148, alignment: .leading)
+        .frame(width: 148, height: 148, alignment: .center)
     }
 }
 
