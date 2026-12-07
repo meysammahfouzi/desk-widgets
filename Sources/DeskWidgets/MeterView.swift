@@ -106,22 +106,6 @@ struct ScaledMeter: View {
                             }
                         }
                     }
-                    Menu("Remote host") {
-                        let aliases = SSHConfig.hostAliases()
-                        Toggle("None", isOn: Binding(
-                            get: { settings.remoteHost == nil },
-                            set: { _ in settings.remoteHost = nil }
-                        ))
-                        ForEach(aliases, id: \.self) { alias in
-                            Toggle(alias, isOn: Binding(
-                                get: { settings.remoteHost == alias },
-                                set: { _ in settings.remoteHost = alias }
-                            ))
-                        }
-                        if aliases.isEmpty {
-                            Text("No hosts in ~/.ssh/config")
-                        }
-                    }
                     Toggle("Glass background", isOn: $settings.glass)
                     Divider()
                     Button("Quit Desk Widgets") { NSApp.terminate(nil) }
@@ -140,7 +124,6 @@ struct MeterView: View {
             switch deck.page {
             case .clock: ClockFace()
             case .timer: TimerFace()
-            case .remote: RemoteFace()
             }
         }
         .padding(14)
@@ -194,11 +177,6 @@ struct PageDots: View {
 /// Lit-segment colors: blue normally, amber when time is running low, red when it is done.
 enum LoadTone {
     case normal, warm, hot
-
-    /// Blue below 70%, amber from 70%, red from 90%.
-    init(value: Double) {
-        self = value >= 0.9 ? .hot : (value >= 0.7 ? .warm : .normal)
-    }
 
     var colors: (top: UInt32, mid: UInt32, bottom: UInt32, edge: UInt32) {
         switch self {
@@ -347,7 +325,7 @@ struct DrawerView: View {
     var body: some View {
         switch deck.page {
         case .clock: ZonesPanel()
-        case .timer, .remote: EmptyView()
+        case .timer: EmptyView()
         }
     }
 }
