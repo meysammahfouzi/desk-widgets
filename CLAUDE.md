@@ -9,7 +9,10 @@ Generic workflow rules (git, "pr", versioning, changelog, testing) come from the
 
 ## Commands
 
-- Checks before a PR: swift build -c release (no test suite yet)
+- Checks before a PR: `swift build -c release` and `swift test`
+- With only the Command Line Tools (no Xcode), `swift test` needs the CLT test framework paths:
+  `F=/Library/Developer/CommandLineTools/Library/Developer/Frameworks; swift test -Xswiftc -F$F -Xswiftc -Xfrontend -Xswiftc -disable-cross-import-overlays -Xlinker -F$F -Xlinker -rpath -Xlinker $F`
+- Tests cover pure logic only (STUN parsing, leak decision); the views and live network calls are checked by hand.
 
 ## Release
 
@@ -17,5 +20,5 @@ Used by the global `pr` skill.
 
 - Version files: build.sh (CFBundleShortVersionString in the Info.plist heredoc)
 - Changelog: `CHANGELOG.md` (hand-written, `## [Unreleased]` on top)
-- Checks: swift build -c release (no test suite yet)
+- Checks: `swift build -c release`, `swift test`
 - Deploy: none: local macOS app, installed with ./build.sh

@@ -4,6 +4,12 @@ Hand-written, grouped under **Feature** / **Bug fix** / **Improvement**. Newest 
 
 ## [Unreleased]
 
+### Feature
+
+- New **IP** page: the flag, address and country of your public IP, refreshed every 5 minutes and when the network changes. A drop-down shows the public IP next to the WebRTC IP (#3).
+- WebRTC leak check: a native STUN probe over UDP is compared with the address websites see. A mismatch shows a red warning badge on the flag and turns the page dot red (#3).
+- Unit tests for the STUN parser, the leak decision and the flag emoji.
+
 ## 1.1.1 - 2026-12-07
 
 ### Improvement

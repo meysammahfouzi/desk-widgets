@@ -124,6 +124,7 @@ struct MeterView: View {
             switch deck.page {
             case .clock: ClockFace()
             case .timer: TimerFace()
+            case .ip: IPFace()
             }
         }
         .padding(14)
@@ -138,13 +139,17 @@ struct PageDots: View {
     @EnvironmentObject var deck: DeckState
     @EnvironmentObject var settings: AppSettings
     @EnvironmentObject var timer: TimerState
+    @EnvironmentObject var ip: IPState
     @Environment(\.colorScheme) private var scheme
 
     private var ink: Ink { .current(glass: settings.glass, scheme: scheme) }
 
-    /// A dot is amber while its timer is running or finished, so you can see it from another page.
+    /// A dot is red while a WebRTC leak is found, and amber while its timer is running or finished, so you can see it from another page.
     private func dotColor(_ module: Module) -> Color {
         let selected = module == deck.page
+        if module == .ip, case .leaking = ip.leak {
+            return Color(hex: LoadTone.hot.colors.mid).opacity(selected ? 1 : 0.9)
+        }
         if module == .timer, timer.status == .running || timer.status == .finished {
             return Color(hex: LoadTone.warm.colors.mid).opacity(selected ? 1 : 0.85)
         }
@@ -326,6 +331,7 @@ struct DrawerView: View {
         switch deck.page {
         case .clock: ZonesPanel()
         case .timer: EmptyView()
+        case .ip: IPPanel()
         }
     }
 }

@@ -4,6 +4,7 @@ import SwiftUI
 enum Module: String, CaseIterable, Identifiable {
     case clock
     case timer
+    case ip
 
     var id: String { rawValue }
 
@@ -11,6 +12,7 @@ enum Module: String, CaseIterable, Identifiable {
         switch self {
         case .clock: return "Clock"
         case .timer: return "Timer"
+        case .ip: return "IP"
         }
     }
 
@@ -19,6 +21,7 @@ enum Module: String, CaseIterable, Identifiable {
         switch self {
         case .clock: return 1   // time zones (no way to open it yet)
         case .timer: return 0
+        case .ip: return 1      // public IP vs WebRTC IP
         }
     }
 }
