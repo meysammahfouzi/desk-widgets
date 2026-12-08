@@ -6,14 +6,18 @@ struct IPFace: View {
     @EnvironmentObject var ip: IPState
     @EnvironmentObject var settings: AppSettings
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.widgetScale) private var widgetScale
 
     private var ink: Ink { .current(glass: settings.glass, scheme: scheme) }
     private var leaking: Bool { if case .leaking = ip.leak { return true } else { return false } }
 
+    /// When the widget is small, the flag well shrinks so the text beside it can be bigger and stay readable.
+    private var wellSize: CGFloat { widgetScale < 0.6 ? 104 : 148 }
+
     var body: some View {
         HStack(spacing: 14) {
             flagWell
-            details.frame(width: 148, height: 148, alignment: .center)
+            details.frame(width: 296 - wellSize, height: 148, alignment: .center)
         }
     }
 
@@ -24,19 +28,19 @@ struct IPFace: View {
                 .stroke(Color(hex: LoadTone.hot.colors.mid), lineWidth: 5)
                 .opacity(leaking ? 1 : 0)
             Text(flag)
-                .font(.system(size: 72))
+                .font(.system(size: wellSize * 0.49))
                 .opacity(isOk ? 1 : 0.45)
         }
         .overlay(alignment: .bottomTrailing) {
             if leaking {
                 Text("⚠️")
-                    .font(.system(size: 30))
-                    .padding(6)
+                    .font(.system(size: wellSize * 0.2))
+                    .padding(wellSize * 0.04)
                     .background(Circle().fill(Color(hex: LoadTone.hot.colors.bottom)))
                     .offset(x: -2, y: -2)
             }
         }
-        .frame(width: 148, height: 148)
+        .frame(width: wellSize, height: wellSize)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityText)
     }
@@ -44,18 +48,18 @@ struct IPFace: View {
     private var details: some View {
         VStack(alignment: .center, spacing: 4) {
             Text(headline)
-                .font(.system(size: 26, weight: .bold, design: .monospaced))
+                .font(.system(size: legibleSize(22, scale: widgetScale, cap: 26), weight: .bold, design: .monospaced))
                 .lineLimit(1)
-                .minimumScaleFactor(0.4)
+                .minimumScaleFactor(0.5)
                 .foregroundColor(ink.strong)
             Text(subline)
-                .font(.system(size: 17, weight: .semibold))
+                .font(.system(size: legibleSize(16, scale: widgetScale, cap: 22), weight: .semibold))
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
                 .foregroundColor(ink.soft)
             Text(leakText)
-                .font(.system(size: 14, weight: .bold))
-                .tracking(0.8)
+                .font(.system(size: legibleSize(13, scale: widgetScale, cap: 20), weight: .bold))
+                .tracking(0.4)
                 .lineLimit(2)
                 .multilineTextAlignment(.center)
                 .minimumScaleFactor(0.7)
@@ -102,10 +106,12 @@ struct IPFace: View {
     }
 
     private var leakColor: Color {
+        // The light glass panel lets the desktop through, so use deeper colors there to stay readable.
+        let lightGlass = settings.glass && scheme == .light
         switch ip.leak {
-        case .leaking: return Color(hex: LoadTone.hot.colors.mid)
-        case .none: return Color(hex: 0x6FCF8E)
-        case .unknown: return ink.faint
+        case .leaking: return Color(hex: lightGlass ? 0xB3190F : LoadTone.hot.colors.mid)
+        case .none: return Color(hex: lightGlass ? 0x14702F : 0x6FCF8E)
+        case .unknown: return lightGlass ? ink.soft : ink.faint
         }
     }
 
