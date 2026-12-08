@@ -27,7 +27,7 @@ enum Module: String, CaseIterable, Identifiable {
 }
 
 /// Which modules are switched on and whether the drop-down is open.
-/// The choice of modules is remembered between launches. All switched-on modules show side by side.
+/// The choice of modules is remembered between launches. Every switched-on module is its own window.
 @MainActor
 final class DeckState: ObservableObject {
     @Published private(set) var enabled: Set<Module>
@@ -39,11 +39,11 @@ final class DeckState: ObservableObject {
         enabled = saved.isEmpty ? Set(Module.allCases) : Set(saved)
     }
 
-    /// The switched-on modules, in a fixed order (left to right).
+    /// The switched-on modules, in a fixed order (top to bottom when first placed).
     var modules: [Module] { Module.allCases.filter { enabled.contains($0) } }
 
-    /// Panels currently shown under the widgets (0 while the drop-down is closed).
-    var panelCount: Int { isOpen ? (modules.map(\.panelCount).max() ?? 0) : 0 }
+    /// Panels currently shown under a module's widget (0 while the drop-down is closed).
+    func panelCount(for module: Module) -> Int { isOpen ? module.panelCount : 0 }
 
     func toggleDropDown() { isOpen.toggle() }
 

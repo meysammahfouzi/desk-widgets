@@ -45,10 +45,10 @@ struct Ink {
     }
 }
 
-/// Sizes at 100%. The widgets sit in a row; the drop-down panels sit under them when open.
+/// Sizes at 100%. The drop-down panels sit under the widget when it is open.
 enum WidgetLayout {
     static let widget = CGSize(width: 338, height: 176)
-    /// Space between widgets, and between a widget and its drop-down panels.
+    /// Space between a widget and its drop-down panels, and between widgets when first stacked.
     static let trayGap: CGFloat = 8
     /// Height of each drop-down panel.
     static let trayHeight: CGFloat = 120
@@ -56,43 +56,33 @@ enum WidgetLayout {
     static func trayExtra(panels: Int) -> CGFloat {
         panels > 0 ? CGFloat(panels) * (trayGap + trayHeight) : 0
     }
-    /// Window size at 100% for a row of `count` widgets with `panels` drop-down panels open.
-    static func size(count: Int, panels: Int) -> CGSize {
-        let n = CGFloat(max(count, 1))
-        return CGSize(
-            width: n * widget.width + (n - 1) * trayGap,
-            height: widget.height + trayExtra(panels: panels)
-        )
-    }
-    /// Left edge of each widget in the row at 100%.
-    static func columnX(_ index: Int) -> CGFloat { CGFloat(index) * (widget.width + trayGap) }
 }
 
-/// Scales the whole row to fit the window and provides the right-click menu.
+/// Scales one widget to fit its window and provides the right-click menu.
 struct ScaledMeter: View {
+    let module: Module
     @EnvironmentObject var settings: AppSettings
     @EnvironmentObject var deck: DeckState
 
     private var baseSize: CGSize {
-        WidgetLayout.size(count: deck.modules.count, panels: deck.panelCount)
+        CGSize(
+            width: WidgetLayout.widget.width,
+            height: WidgetLayout.widget.height + WidgetLayout.trayExtra(panels: deck.panelCount(for: module))
+        )
     }
     private let sizes: [Double] = [0.3, 0.4, 0.5, 0.75, 1.0, 1.25, 1.5, 2.0]
 
     var body: some View {
         GeometryReader { geo in
             let scale = max(geo.size.width / baseSize.width, 0.01)
-            HStack(alignment: .top, spacing: WidgetLayout.trayGap) {
-                ForEach(deck.modules) { module in
-                    VStack(spacing: WidgetLayout.trayGap) {
-                        MeterView(module: module)
-                            .frame(width: WidgetLayout.widget.width, height: WidgetLayout.widget.height)
-                        if deck.isOpen {
-                            DrawerView(module: module)
-                        }
-                    }
+            VStack(spacing: WidgetLayout.trayGap) {
+                MeterView(module: module)
+                    .frame(width: WidgetLayout.widget.width, height: WidgetLayout.widget.height)
+                if deck.isOpen {
+                    DrawerView(module: module)
                 }
             }
-                .frame(width: baseSize.width, height: baseSize.height, alignment: .topLeading)
+                .frame(width: baseSize.width, height: baseSize.height, alignment: .top)
                 .environment(\.widgetScale, scale)
                 .scaleEffect(scale, anchor: .topLeading)
                 .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
@@ -103,7 +93,8 @@ struct ScaledMeter: View {
                             Toggle("\(Int(size * 100))%", isOn: Binding(
                                 get: { abs(Double(scale) - size) < 0.02 },
                                 set: { _ in
-                                    NSApp.windows.compactMap { $0 as? FloatingPanel }.first?.setScale(CGFloat(size))
+                                    NSApp.windows.compactMap { $0 as? FloatingPanel }
+                                        .first { $0.module == module }?.setScale(CGFloat(size))
                                 }
                             ))
                         }

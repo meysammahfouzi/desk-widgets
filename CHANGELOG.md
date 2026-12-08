@@ -6,12 +6,11 @@ Hand-written, grouped under **Feature** / **Bug fix** / **Improvement**. Newest 
 
 ### Feature
 
-- All switched-on widgets now show side by side in one row, with no switching (#17). The window grows or shrinks as you turn widgets on or off in **Modules**, keeps its size percentage and top-left corner, and slides back on screen if needed.
+- Every switched-on widget is now its own window, all visible at once with no switching (#17). They start stacked on top of each other in the top-right corner, and each one can be dragged anywhere on its own. Position and size are remembered per widget, and each widget has its own **Size** menu.
 
 ### Improvement
 
 - The page dots are gone, and so is the saved "current page" setting. A running timer and the WebRTC leak badge are visible on their own widgets.
-- Unit tests for the row layout maths.
 
 ## 1.2.1 - 2026-12-08
 

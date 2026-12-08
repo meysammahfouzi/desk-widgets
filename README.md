@@ -1,7 +1,7 @@
 # Desk Widgets
 
 A small always-on-top widget for macOS, built with Swift and SwiftUI. It floats above your
-windows and shows a few widgets side by side. The look is the same
+windows and shows a few widgets at once. The look is the same
 glossy-segment style as [Ring Meter](https://github.com/meysammahfouzi/ring-meter-mac), which
 this project grew out of.
 
@@ -32,8 +32,9 @@ which is a separate app.
 
 - **Always on top.** Floats above other windows, on every Space and over full-screen apps.
   It never takes focus from the app you are working in.
-- **Side by side.** Every widget you have turned on shows at once in one row, in a fixed order
-  (Clock, Timer, IP). The window grows with the number of widgets.
+- **All at once.** Every widget you have turned on is its own window. They start stacked in the
+  top-right corner (Clock, Timer, IP) and you can drag each one anywhere. Position and size are
+  remembered per widget.
 - **Timer alert.** When a timer ends you hear a chime and get a notification (macOS asks for
   permission the first time). The timer widget shows the countdown at all times.
 - **WebRTC leak check.** Browsers use STUN over UDP for WebRTC, and that traffic can bypass a
@@ -43,7 +44,7 @@ which is a separate app.
   "WebRTC unchecked" and does not warn. This tests how your network routes UDP, not a
   particular browser, and it does not look at local (private) addresses.
 - **Modules.** Right-click and use **Modules** to turn widgets on or off. At least one stays on.
-- **Resizable** from 30% to 200% in the right-click menu, or by dragging an edge.
+- **Resizable** per widget from 30% to 200% in the right-click menu, or by dragging an edge.
 - **Glass background** (optional). A blurred, semi-transparent panel that follows your light or
   dark appearance setting.
 - **No Dock icon, no menu bar item.** Everything is in the right-click menu.
@@ -81,9 +82,9 @@ For a quick test without installing, run `swift run -c release`.
 ```
 Sources/DeskWidgets/
   App.swift            entry point (accessory app, no Dock icon)
-  AppDelegate.swift    floating panel, sizing, glass blur layer, drop-down resizing
+  AppDelegate.swift    one floating panel per widget, sizing, glass blur layer, drop-down resizing
   Deck.swift           the list of modules, which are on, drop-down state
-  MeterView.swift      widget row, panels, glass styling
+  MeterView.swift      widget view, panels, glass styling
   ClockViews.swift     Clock widget (and a time zones panel, not shown yet)
   TimerState.swift     countdown logic, alert sound and notification
   TimerViews.swift     Timer widget: ring, preset and control buttons
