@@ -4,6 +4,8 @@ Hand-written, grouped under **Feature** / **Bug fix** / **Improvement**. Newest 
 
 ## [Unreleased]
 
+## 1.2.0 - 2026-12-08
+
 ### Feature
 
 - New **IP** page: the flag, address and country of your public IP, refreshed every 5 minutes and when the network changes. A drop-down shows the public IP next to the WebRTC IP (#3).
