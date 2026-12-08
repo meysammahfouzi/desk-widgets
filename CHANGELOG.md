@@ -4,6 +4,12 @@ Hand-written, grouped under **Feature** / **Bug fix** / **Improvement**. Newest 
 
 ## [Unreleased]
 
+## 1.2.1 - 2026-12-08
+
+### Bug fix
+
+- The built app bundle (`DeskWidgets.app`, with the compiled binary) was committed by mistake in 1.2.0. It is no longer tracked and is now in `.gitignore`, so `bash build.sh` leaves the working tree clean (#3).
+
 ## 1.2.0 - 2026-12-08
 
 ### Feature
