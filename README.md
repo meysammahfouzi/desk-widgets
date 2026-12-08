@@ -22,8 +22,9 @@ this project grew out of.
 | --- | --- |
 | **Clock** | Analog clock with the weekday and date |
 | **Timer** | Countdown ring. Click 5, 10, 15, 25, 30 or 60 min to start; pause, add a minute or cancel while it runs |
+| **IP** | Flag, address and country of your public IP, so you can see at a glance whether a VPN is on. Warns on a WebRTC leak. Open the drop-down for the public and WebRTC addresses |
 
-Planned: Pomodoro, weather for your city, calendar, public IP with a flag.
+Planned: Pomodoro, weather for your city, calendar.
 For a CPU and RAM monitor, see [Ring Meter](https://github.com/meysammahfouzi/ring-meter-mac),
 which is a separate app.
 
@@ -35,11 +36,26 @@ which is a separate app.
 - **Timer alert.** When a timer ends you hear a chime and get a notification (macOS asks for
   permission the first time). The page dot turns amber while a timer is running, so you can
   see it from another page.
+- **WebRTC leak check.** Browsers use STUN over UDP for WebRTC, and that traffic can bypass a
+  VPN and show your real address. The IP page sends the same kind of STUN request and compares
+  the address it gets with the one websites see. If they differ, the flag gets a red warning
+  badge and the page dot turns red. If the STUN server does not answer, the page says
+  "WebRTC unchecked" and does not warn. This tests how your network routes UDP, not a
+  particular browser, and it does not look at local (private) addresses.
 - **Modules.** Once there is more than one page, right-click and use **Modules** to turn pages on or off. At least one stays on.
 - **Resizable** from 30% to 200% in the right-click menu, or by dragging an edge.
 - **Glass background** (optional). A blurred, semi-transparent panel that follows your light or
   dark appearance setting.
 - **No Dock icon, no menu bar item.** Everything is in the right-click menu.
+
+## Network use and privacy
+
+The IP page contacts these services every 5 minutes and whenever the network changes. Nothing
+is stored and there is no account or key:
+
+- `api.ipify.org` and `api6.ipify.org` (your public IPv4 and IPv6 address)
+- `ipwho.is` (the country of that address)
+- `stun.l.google.com:19302` over UDP (the WebRTC leak check)
 
 ## Requirements
 
@@ -71,7 +87,11 @@ Sources/DeskWidgets/
   ClockViews.swift     Clock page (and a time zones panel, not shown yet)
   TimerState.swift     countdown logic, alert sound and notification
   TimerViews.swift     Timer page: ring, preset and control buttons
+  IPState.swift        public IP and country lookup, refresh on network change, leak status
+  IPViews.swift        IP page (flag, address, warning badge) and its drop-down
+  Stun.swift           small STUN client and the leak decision
   Settings.swift       remembered settings (glass on/off)
+Tests/DeskWidgetsTests/  unit tests (STUN parsing, leak decision, flag emoji)
 ```
 
 Adding a module means adding a case to `Module` in `Deck.swift`, a face view for the widget and

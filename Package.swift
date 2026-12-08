@@ -8,6 +8,11 @@ let package = Package(
         .executableTarget(
             name: "DeskWidgets",
             path: "Sources/DeskWidgets"
+        ),
+        .testTarget(
+            name: "DeskWidgetsTests",
+            dependencies: ["DeskWidgets"],
+            path: "Tests/DeskWidgetsTests"
         )
     ]
 )
