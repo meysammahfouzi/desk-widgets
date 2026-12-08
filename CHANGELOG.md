@@ -4,12 +4,15 @@ Hand-written, grouped under **Feature** / **Bug fix** / **Improvement**. Newest 
 
 ## [Unreleased]
 
+## 1.3.0 - 2026-12-08
+
 ### Feature
 
 - Every switched-on widget is now its own window, all visible at once with no switching (#17). They start stacked on top of each other in the top-right corner, and each one can be dragged anywhere on its own. Position and size are remembered per widget, and each widget has its own **Size** menu.
 
 ### Improvement
 
+- `DESKWIDGETS_DEMO_IP="ip,code,country"` shows a made-up address and country on the IP widget (no network calls), for screenshots. The README screenshots now show the stacked widgets (#17).
 - The page dots are gone, and so is the saved "current page" setting. A running timer and the WebRTC leak badge are visible on their own widgets.
 
 ## 1.2.1 - 2026-12-08
