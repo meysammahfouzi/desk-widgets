@@ -1,7 +1,7 @@
 # Desk Widgets
 
 A small always-on-top widget for macOS, built with Swift and SwiftUI. It floats above your
-windows and holds a few pages. The look is the same
+windows and shows a few widgets at once. The look is the same
 glossy-segment style as [Ring Meter](https://github.com/meysammahfouzi/ring-meter-mac), which
 this project grew out of.
 
@@ -16,9 +16,9 @@ this project grew out of.
   </tr>
 </table>
 
-## Pages
+## Widgets
 
-| Page | Widget |
+| Widget | What it shows |
 | --- | --- |
 | **Clock** | Analog clock with the weekday and date |
 | **Timer** | Countdown ring. Click 5, 10, 15, 25, 30 or 60 min to start; pause, add a minute or cancel while it runs |
@@ -32,25 +32,26 @@ which is a separate app.
 
 - **Always on top.** Floats above other windows, on every Space and over full-screen apps.
   It never takes focus from the app you are working in.
-- **Pages.** Small dots in the bottom-left corner switch between the modules you have turned on.
+- **All at once.** Every widget you have turned on is its own window. They start stacked in the
+  top-right corner (Clock, Timer, IP) and you can drag each one anywhere. Position and size are
+  remembered per widget.
 - **Timer alert.** When a timer ends you hear a chime and get a notification (macOS asks for
-  permission the first time). The page dot turns amber while a timer is running, so you can
-  see it from another page.
+  permission the first time). The timer widget shows the countdown at all times.
 - **WebRTC leak check.** Browsers use STUN over UDP for WebRTC, and that traffic can bypass a
-  VPN and show your real address. The IP page sends the same kind of STUN request and compares
+  VPN and show your real address. The IP widget sends the same kind of STUN request and compares
   the address it gets with the one websites see. If they differ, the flag gets a red warning
-  badge and the page dot turns red. If the STUN server does not answer, the page says
+  badge. If the STUN server does not answer, the widget says
   "WebRTC unchecked" and does not warn. This tests how your network routes UDP, not a
   particular browser, and it does not look at local (private) addresses.
-- **Modules.** Once there is more than one page, right-click and use **Modules** to turn pages on or off. At least one stays on.
-- **Resizable** from 30% to 200% in the right-click menu, or by dragging an edge.
+- **Modules.** Right-click and use **Modules** to turn widgets on or off. At least one stays on.
+- **Resizable** per widget from 30% to 200% in the right-click menu, or by dragging an edge.
 - **Glass background** (optional). A blurred, semi-transparent panel that follows your light or
   dark appearance setting.
 - **No Dock icon, no menu bar item.** Everything is in the right-click menu.
 
 ## Network use and privacy
 
-The IP page contacts these services every 5 minutes and whenever the network changes. Nothing
+The IP widget contacts these services every 5 minutes and whenever the network changes. Nothing
 is stored and there is no account or key:
 
 - `api.ipify.org` and `api6.ipify.org` (your public IPv4 and IPv6 address)
@@ -76,19 +77,23 @@ can start it from Spotlight by typing "DeskWidgets".
 
 For a quick test without installing, run `swift run -c release`.
 
+For screenshots, `DESKWIDGETS_DEMO_IP="203.0.113.42,DE,Germany"` shows a made-up address and
+country on the IP widget and skips the network calls:
+`open -n --env DESKWIDGETS_DEMO_IP="203.0.113.42,DE,Germany" /Applications/DeskWidgets.app`.
+
 ## Project layout
 
 ```
 Sources/DeskWidgets/
   App.swift            entry point (accessory app, no Dock icon)
-  AppDelegate.swift    floating panel, sizing, glass blur layer, drop-down resizing
-  Deck.swift           the list of modules, which are on, current page, drop-down state
-  MeterView.swift      widget shell, panels, page dots, glass styling
-  ClockViews.swift     Clock page (and a time zones panel, not shown yet)
+  AppDelegate.swift    one floating panel per widget, sizing, glass blur layer, drop-down resizing
+  Deck.swift           the list of modules, which are on, drop-down state
+  MeterView.swift      widget view, panels, glass styling
+  ClockViews.swift     Clock widget (and a time zones panel, not shown yet)
   TimerState.swift     countdown logic, alert sound and notification
-  TimerViews.swift     Timer page: ring, preset and control buttons
+  TimerViews.swift     Timer widget: ring, preset and control buttons
   IPState.swift        public IP and country lookup, refresh on network change, leak status
-  IPViews.swift        IP page (flag, address, warning badge) and its drop-down
+  IPViews.swift        IP widget (flag, address, warning badge) and its drop-down
   Stun.swift           small STUN client and the leak decision
   Settings.swift       remembered settings (glass on/off)
 Tests/DeskWidgetsTests/  unit tests (STUN parsing, leak decision, flag emoji)

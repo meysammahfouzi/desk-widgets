@@ -8,6 +8,9 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
     /// Size of the widget at 100%.
     static let baseSize = WidgetLayout.widget
 
+    /// The module this window shows. Every widget is its own window, so each one moves and resizes on its own.
+    let module: Module
+
     /// How many drop-down panels are open under the widget (0 = closed; the window is taller when open).
     private(set) var trayPanels = 0
 
@@ -24,7 +27,8 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
     /// (The blur layer is hidden when glass is off, so it must not be the parent of the widget.)
     private let container = NSView()
 
-    init(scale: CGFloat) {
+    init(module: Module, scale: CGFloat) {
+        self.module = module
         let base = FloatingPanel.baseSize
         super.init(
             contentRect: NSRect(
@@ -43,6 +47,7 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
         hasShadow = true
         isMovableByWindowBackground = true
         hidesOnDeactivate = false
+        isReleasedWhenClosed = false
         delegate = self
 
         // The glass follows the system appearance: light glass in light mode, dark glass in dark mode.
@@ -152,18 +157,58 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let deck = DeckState()
     private let timerState = TimerState()
     private let ipState = IPState()
-    private var panel: FloatingPanel?
+    /// One floating window per switched-on module.
+    private var panels: [Module: FloatingPanel] = [:]
     private var cancellables = Set<AnyCancellable>()
 
-    private let panelName = "DeskWidgetsPanel"
-
     func applicationDidFinishLaunching(_ notification: Notification) {
-        let stored = UserDefaults.standard.object(forKey: "scale") as? Double ?? 1
+        syncPanels()
+
+        // Apply the saved glass choice now, and again whenever it changes.
+        settings.$glass
+            .sink { [weak self] glass in self?.panels.values.forEach { $0.setGlass(glass) } }
+            .store(in: &cancellables)
+
+        // Open or close a window as modules are switched on or off.
+        // (@Published fires before the value is set, so read the deck on the next turn.)
+        deck.$enabled
+            .dropFirst()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.syncPanels() }
+            .store(in: &cancellables)
+
+        // Grow or shrink each window under its widget as the drop-down opens or closes.
+        deck.$isOpen
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                guard let self else { return }
+                for (module, panel) in self.panels { panel.setTray(panels: self.deck.panelCount(for: module)) }
+            }
+            .store(in: &cancellables)
+    }
+
+    /// Makes the set of open windows match the switched-on modules.
+    private func syncPanels() {
+        for (module, panel) in panels where !deck.enabled.contains(module) {
+            panel.close()
+            panels[module] = nil
+        }
+        for (index, module) in deck.modules.enumerated() where panels[module] == nil {
+            panels[module] = makePanel(for: module, index: index)
+        }
+    }
+
+    private func scaleKey(_ module: Module) -> String { "scale.\(module.rawValue)" }
+
+    private func makePanel(for module: Module, index: Int) -> FloatingPanel {
+        let defaults = UserDefaults.standard
+        let stored = defaults.object(forKey: scaleKey(module)) as? Double
+            ?? defaults.object(forKey: "scale") as? Double ?? 1
         let scale = CGFloat(min(3, max(0.25, stored)))
 
-        let panel = FloatingPanel(scale: scale)
+        let panel = FloatingPanel(module: module, scale: scale)
         let hosting = NSHostingView(
-            rootView: ScaledMeter()
+            rootView: ScaledMeter(module: module)
                 .environmentObject(settings)
                 .environmentObject(deck)
                 .environmentObject(timerState)
@@ -172,41 +217,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         hosting.sizingOptions = []   // the window decides the size, not the SwiftUI content
         panel.install(content: hosting)
 
-        // Restore the last position, or start in the top-right corner.
-        if panel.setFrameUsingName(panelName) {
+        // Restore the last position, or start stacked under the other widgets in the top-right corner.
+        let name = "DeskWidgetsPanel.\(module.rawValue)"
+        if panel.setFrameUsingName(name) {
             panel.setScale(scale, animate: false)
         } else if let screen = NSScreen.main {
             let visible = screen.visibleFrame
+            let top = visible.maxY - 24 - CGFloat(index) * (panel.frame.height + WidgetLayout.trayGap)
             panel.setFrameOrigin(NSPoint(
                 x: visible.maxX - panel.frame.width - 24,
-                y: visible.maxY - panel.frame.height - 24
+                y: max(visible.minY, top - panel.frame.height)
             ))
         }
-        panel.setFrameAutosaveName(panelName)
+        panel.setFrameAutosaveName(name)
+        panel.setGlass(settings.glass)
+        panel.setTray(panels: deck.panelCount(for: module), animate: false)
         panel.orderFrontRegardless()
-        self.panel = panel
 
-        // Apply the saved glass choice now, and again whenever it changes.
-        settings.$glass
-            .sink { [weak panel] glass in panel?.setGlass(glass) }
-            .store(in: &cancellables)
-
-        // Grow or shrink the window under the widget as the drop-down opens, closes or changes page.
-        // The number of panels shown depends on the page.
-        Publishers.CombineLatest(deck.$isOpen, deck.$page)
-            .sink { [weak panel] open, page in
-                panel?.setTray(panels: open ? page.panelCount : 0)
-            }
-            .store(in: &cancellables)
-
-        // Remember the size the user picked (menu or edge drag).
+        // Remember the size the user picked for this widget (menu or edge drag).
         NotificationCenter.default
             .publisher(for: NSWindow.didResizeNotification, object: panel)
-            .sink { [weak panel] _ in
+            .sink { [weak panel, key = scaleKey(module)] _ in
                 guard let panel, panel.isVisible else { return }
-                UserDefaults.standard.set(Double(panel.scale), forKey: "scale")
+                UserDefaults.standard.set(Double(panel.scale), forKey: key)
             }
             .store(in: &cancellables)
+        return panel
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }

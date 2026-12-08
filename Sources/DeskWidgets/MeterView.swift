@@ -45,9 +45,10 @@ struct Ink {
     }
 }
 
-/// Sizes at 100%. The drop-down panel sits under the widget when it is open.
+/// Sizes at 100%. The drop-down panels sit under the widget when it is open.
 enum WidgetLayout {
     static let widget = CGSize(width: 338, height: 176)
+    /// Space between a widget and its drop-down panels, and between widgets when first stacked.
     static let trayGap: CGFloat = 8
     /// Height of each drop-down panel.
     static let trayHeight: CGFloat = 120
@@ -57,15 +58,16 @@ enum WidgetLayout {
     }
 }
 
-/// Scales the whole widget to fit the window and provides the right-click menu.
+/// Scales one widget to fit its window and provides the right-click menu.
 struct ScaledMeter: View {
+    let module: Module
     @EnvironmentObject var settings: AppSettings
     @EnvironmentObject var deck: DeckState
 
     private var baseSize: CGSize {
         CGSize(
             width: WidgetLayout.widget.width,
-            height: WidgetLayout.widget.height + WidgetLayout.trayExtra(panels: deck.panelCount)
+            height: WidgetLayout.widget.height + WidgetLayout.trayExtra(panels: deck.panelCount(for: module))
         )
     }
     private let sizes: [Double] = [0.3, 0.4, 0.5, 0.75, 1.0, 1.25, 1.5, 2.0]
@@ -74,10 +76,10 @@ struct ScaledMeter: View {
         GeometryReader { geo in
             let scale = max(geo.size.width / baseSize.width, 0.01)
             VStack(spacing: WidgetLayout.trayGap) {
-                MeterView()
+                MeterView(module: module)
                     .frame(width: WidgetLayout.widget.width, height: WidgetLayout.widget.height)
                 if deck.isOpen {
-                    DrawerView()
+                    DrawerView(module: module)
                 }
             }
                 .frame(width: baseSize.width, height: baseSize.height, alignment: .top)
@@ -91,7 +93,8 @@ struct ScaledMeter: View {
                             Toggle("\(Int(size * 100))%", isOn: Binding(
                                 get: { abs(Double(scale) - size) < 0.02 },
                                 set: { _ in
-                                    NSApp.windows.compactMap { $0 as? FloatingPanel }.first?.setScale(CGFloat(size))
+                                    NSApp.windows.compactMap { $0 as? FloatingPanel }
+                                        .first { $0.module == module }?.setScale(CGFloat(size))
                                 }
                             ))
                         }
@@ -114,14 +117,13 @@ struct ScaledMeter: View {
     }
 }
 
-/// The widget itself: a rounded panel showing the current page, with the page dots
-/// along its bottom edge.
+/// One widget: a rounded panel showing a module.
 struct MeterView: View {
-    @EnvironmentObject var deck: DeckState
+    let module: Module
 
     var body: some View {
         Group {
-            switch deck.page {
+            switch module {
             case .clock: ClockFace()
             case .timer: TimerFace()
             case .ip: IPFace()
@@ -129,53 +131,7 @@ struct MeterView: View {
         }
         .padding(14)
         .background(PanelBackground())
-        .overlay(alignment: .bottomLeading) { PageDots() }
         .fixedSize()
-    }
-}
-
-/// One dot per switched-on module along the bottom-left; click a dot to show that page.
-struct PageDots: View {
-    @EnvironmentObject var deck: DeckState
-    @EnvironmentObject var settings: AppSettings
-    @EnvironmentObject var timer: TimerState
-    @EnvironmentObject var ip: IPState
-    @Environment(\.colorScheme) private var scheme
-
-    private var ink: Ink { .current(glass: settings.glass, scheme: scheme) }
-
-    /// A dot is red while a WebRTC leak is found, and amber while its timer is running or finished, so you can see it from another page.
-    private func dotColor(_ module: Module) -> Color {
-        let selected = module == deck.page
-        if module == .ip, case .leaking = ip.leak {
-            return Color(hex: LoadTone.hot.colors.mid).opacity(selected ? 1 : 0.9)
-        }
-        if module == .timer, timer.status == .running || timer.status == .finished {
-            return Color(hex: LoadTone.warm.colors.mid).opacity(selected ? 1 : 0.85)
-        }
-        return ink.strong.opacity(selected ? 0.85 : 0.30)
-    }
-
-    var body: some View {
-        if deck.modules.count > 1 {
-            HStack(spacing: 0) {
-                ForEach(deck.modules) { module in
-                    Button {
-                        deck.select(module)
-                    } label: {
-                        Circle()
-                            .fill(dotColor(module))
-                            .frame(width: 7, height: 7)
-                            .padding(5)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .help(module.title)
-                }
-            }
-            .padding(.leading, 12)
-            .padding(.bottom, 4)
-        }
     }
 }
 
@@ -323,12 +279,12 @@ struct PanelBackground: View {
     }
 }
 
-/// What is under the widget when the drop-down is open: depends on the current page.
+/// What is under the widget when the drop-down is open: depends on the module.
 struct DrawerView: View {
-    @EnvironmentObject var deck: DeckState
+    let module: Module
 
     var body: some View {
-        switch deck.page {
+        switch module {
         case .clock: ZonesPanel()
         case .timer: EmptyView()
         case .ip: IPPanel()
