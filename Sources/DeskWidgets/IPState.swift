@@ -33,6 +33,17 @@ final class IPState: ObservableObject {
     }()
 
     init() {
+        // Screenshot aid: DESKWIDGETS_DEMO_IP="203.0.113.42,DE,Germany" shows a made-up address
+        // and country and makes no network calls, so a real address never ends up in a picture.
+        if let demo = ProcessInfo.processInfo.environment["DESKWIDGETS_DEMO_IP"] {
+            let parts = demo.split(separator: ",", omittingEmptySubsequences: false).map(String.init)
+            if parts.count == 3 {
+                lookup = .ok(ip: parts[0], code: parts[1], country: parts[2])
+                leak = LeakStatus.none
+                webrtcIP = parts[0]
+                return
+            }
+        }
         monitor.pathUpdateHandler = { [weak self] path in
             let online = path.status == .satisfied
             Task { @MainActor in self?.pathChanged(online: online) }

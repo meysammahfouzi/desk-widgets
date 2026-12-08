@@ -77,6 +77,10 @@ can start it from Spotlight by typing "DeskWidgets".
 
 For a quick test without installing, run `swift run -c release`.
 
+For screenshots, `DESKWIDGETS_DEMO_IP="203.0.113.42,DE,Germany"` shows a made-up address and
+country on the IP widget and skips the network calls:
+`open -n --env DESKWIDGETS_DEMO_IP="203.0.113.42,DE,Germany" /Applications/DeskWidgets.app`.
+
 ## Project layout
 
 ```
