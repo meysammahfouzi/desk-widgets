@@ -5,16 +5,15 @@ import Combine
 /// Borderless, always-on-top panel that can be dragged by its background
 /// and never steals focus from the app you are working in.
 final class FloatingPanel: NSPanel, NSWindowDelegate {
-    /// Size of the widget at 100%.
-    static let baseSize = WidgetLayout.widget
+    /// How many widgets sit side by side in the row.
+    private(set) var columns: Int
 
-    /// How many drop-down panels are open under the widget (0 = closed; the window is taller when open).
+    /// How many drop-down panels are open under the widgets (0 = closed; the window is taller when open).
     private(set) var trayPanels = 0
 
     /// Size at 100% in the current state, including any open drop-down panels.
     private var currentBase: NSSize {
-        NSSize(width: WidgetLayout.widget.width,
-               height: WidgetLayout.widget.height + WidgetLayout.trayExtra(panels: trayPanels))
+        WidgetLayout.size(count: columns, panels: trayPanels)
     }
 
     /// Blurs whatever is behind the widget. Only visible in glass mode.
@@ -24,8 +23,9 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
     /// (The blur layer is hidden when glass is off, so it must not be the parent of the widget.)
     private let container = NSView()
 
-    init(scale: CGFloat) {
-        let base = FloatingPanel.baseSize
+    init(scale: CGFloat, columns: Int) {
+        self.columns = columns
+        let base = WidgetLayout.size(count: columns, panels: 0)
         super.init(
             contentRect: NSRect(
                 origin: .zero,
@@ -79,20 +79,22 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
         guard size.width > 0, size.height > 0 else { return }
         let s = scale
         let radius = 24 * s
-        let widgetHeight = WidgetLayout.widget.height * s
+        let widgetSize = NSSize(width: WidgetLayout.widget.width * s, height: WidgetLayout.widget.height * s)
         let trayHeight = WidgetLayout.trayHeight * s
         let panels = trayPanels
+        let columns = self.columns
         glassView.maskImage = NSImage(size: size, flipped: false) { rect in
             NSColor.black.setFill()
-            // The widget sits at the top; the drop-down panel, when open, is two more rounded shapes below it.
-            let top = NSRect(x: 0, y: rect.height - widgetHeight, width: rect.width, height: widgetHeight)
-            NSBezierPath(roundedRect: top, xRadius: radius, yRadius: radius).fill()
-            if panels > 0 {
+            // Each widget sits at the top of its column; its drop-down panels, when open, are more rounded shapes below it.
+            let gap = WidgetLayout.trayGap * s
+            for column in 0..<columns {
+                let x = WidgetLayout.columnX(column) * s
+                let top = NSRect(x: x, y: rect.height - widgetSize.height, width: widgetSize.width, height: widgetSize.height)
+                NSBezierPath(roundedRect: top, xRadius: radius, yRadius: radius).fill()
                 // The drop-down panels stack under the widget, the first one at the very bottom.
-                let gap = WidgetLayout.trayGap * s
                 for index in 0..<panels {
                     let y = CGFloat(index) * (trayHeight + gap)
-                    let tray = NSRect(x: 0, y: y, width: rect.width, height: trayHeight)
+                    let tray = NSRect(x: x, y: y, width: widgetSize.width, height: trayHeight)
                     NSBezierPath(roundedRect: tray, xRadius: radius, yRadius: radius).fill()
                 }
             }
@@ -113,7 +115,7 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
     }
 
     /// Current size as a multiple of the base size (1 = 100%).
-    var scale: CGFloat { frame.width / FloatingPanel.baseSize.width }
+    var scale: CGFloat { frame.width / currentBase.width }
 
     /// Resizes to a multiple of the base size, keeping the top-left corner in place.
     func setScale(_ requested: CGFloat, animate: Bool = true) {
@@ -128,15 +130,28 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
 
     /// Shows that many drop-down panels (0 closes them) by growing or shrinking the window downward.
     func setTray(panels: Int, animate: Bool = true) {
-        guard panels != trayPanels else { return }
+        setLayout(columns: columns, panels: panels, animate: animate)
+    }
+
+    /// Shows that many widgets side by side, keeping the on-screen scale and the top-left corner.
+    func setColumns(_ count: Int, animate: Bool = true) {
+        setLayout(columns: count, panels: trayPanels, animate: animate)
+    }
+
+    /// Changes the number of widgets and drop-down panels together, keeping the scale and the top-left corner.
+    func setLayout(columns newColumns: Int, panels: Int, animate: Bool = true) {
+        guard newColumns != columns || panels != trayPanels else { return }
         let s = scale
+        columns = newColumns
         trayPanels = panels
-        let newSize = NSSize(width: frame.width, height: currentBase.height * s)
+        let newSize = NSSize(width: currentBase.width * s, height: currentBase.height * s)
         var newFrame = frame
-        newFrame.origin.y += frame.height - newSize.height   // keep the widget where it is
+        newFrame.origin.y += frame.height - newSize.height   // keep the widgets where they are
         newFrame.size = newSize
-        if panels > 0, let visible = (screen ?? NSScreen.main)?.visibleFrame, newFrame.minY < visible.minY {
-            newFrame.origin.y = visible.minY                 // near the bottom of the screen: slide up to fit
+        if let visible = (screen ?? NSScreen.main)?.visibleFrame {
+            // Slide back on screen if the new size would overflow it.
+            if newFrame.maxX > visible.maxX { newFrame.origin.x = max(visible.minX, visible.maxX - newFrame.width) }
+            if newFrame.minY < visible.minY { newFrame.origin.y = visible.minY }
         }
         setFrame(newFrame, display: true, animate: animate)
         updateGlassMask()
@@ -161,7 +176,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let stored = UserDefaults.standard.object(forKey: "scale") as? Double ?? 1
         let scale = CGFloat(min(3, max(0.25, stored)))
 
-        let panel = FloatingPanel(scale: scale)
+        let panel = FloatingPanel(scale: scale, columns: deck.modules.count)
         let hosting = NSHostingView(
             rootView: ScaledMeter()
                 .environmentObject(settings)
@@ -191,11 +206,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             .sink { [weak panel] glass in panel?.setGlass(glass) }
             .store(in: &cancellables)
 
-        // Grow or shrink the window under the widget as the drop-down opens, closes or changes page.
-        // The number of panels shown depends on the page.
-        Publishers.CombineLatest(deck.$isOpen, deck.$page)
-            .sink { [weak panel] open, page in
-                panel?.setTray(panels: open ? page.panelCount : 0)
+        // Grow or shrink the window as widgets are switched on or off.
+        // (@Published fires before the value is set, so read the deck on the next turn.)
+        deck.$enabled
+            .dropFirst()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak panel, weak deck] _ in
+                guard let deck else { return }
+                panel?.setLayout(columns: deck.modules.count, panels: deck.panelCount)
+            }
+            .store(in: &cancellables)
+
+        // Grow or shrink the window under the widgets as the drop-down opens or closes.
+        deck.$isOpen
+            .dropFirst()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak panel, weak deck] _ in
+                guard let deck else { return }
+                panel?.setLayout(columns: deck.modules.count, panels: deck.panelCount)
             }
             .store(in: &cancellables)
 

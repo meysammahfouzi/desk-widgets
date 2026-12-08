@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The things the widget can show. Each one is a page of the widget with its own drop-down.
+/// The things the widget can show. Each one is a widget in the row, with its own drop-down.
 enum Module: String, CaseIterable, Identifiable {
     case clock
     case timer
@@ -26,39 +26,24 @@ enum Module: String, CaseIterable, Identifiable {
     }
 }
 
-/// Which modules are switched on, which page is showing and whether the drop-down is open.
-/// The choice of modules and the current page are remembered between launches.
+/// Which modules are switched on and whether the drop-down is open.
+/// The choice of modules is remembered between launches. All switched-on modules show side by side.
 @MainActor
 final class DeckState: ObservableObject {
     @Published private(set) var enabled: Set<Module>
-    @Published private(set) var page: Module
     @Published private(set) var isOpen = false
 
     init() {
         let saved = (UserDefaults.standard.stringArray(forKey: "modules") ?? [])
             .compactMap(Module.init(rawValue:))
-        let set = saved.isEmpty ? Set(Module.allCases) : Set(saved)
-        enabled = set
-
-        let savedPage = UserDefaults.standard.string(forKey: "page").flatMap(Module.init(rawValue:))
-        if let savedPage, set.contains(savedPage) {
-            page = savedPage
-        } else {
-            page = Module.allCases.first { set.contains($0) } ?? .clock
-        }
+        enabled = saved.isEmpty ? Set(Module.allCases) : Set(saved)
     }
 
-    /// The switched-on modules, in a fixed order.
+    /// The switched-on modules, in a fixed order (left to right).
     var modules: [Module] { Module.allCases.filter { enabled.contains($0) } }
 
-    /// Panels currently shown under the widget (0 while the drop-down is closed).
-    var panelCount: Int { isOpen ? page.panelCount : 0 }
-
-    func select(_ module: Module) {
-        guard enabled.contains(module), module != page else { return }
-        page = module
-        UserDefaults.standard.set(module.rawValue, forKey: "page")
-    }
+    /// Panels currently shown under the widgets (0 while the drop-down is closed).
+    var panelCount: Int { isOpen ? (modules.map(\.panelCount).max() ?? 0) : 0 }
 
     func toggleDropDown() { isOpen.toggle() }
 
@@ -69,9 +54,5 @@ final class DeckState: ObservableObject {
         guard !next.isEmpty else { return }
         enabled = next
         UserDefaults.standard.set(modules.map(\.rawValue), forKey: "modules")
-        if !next.contains(page), let first = modules.first {
-            page = first
-            UserDefaults.standard.set(first.rawValue, forKey: "page")
-        }
     }
 }
