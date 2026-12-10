@@ -4,6 +4,8 @@ Hand-written, grouped under **Feature** / **Bug fix** / **Improvement**. Newest 
 
 ## [Unreleased]
 
+## 1.4.0 - 2026-12-10
+
 ### Feature
 
 - Point at a widget to get two buttons in its top-right corner: a red cross that closes it, and **+** to bring back a closed one (#21). The cross on the last widget quits the app, and **+** only shows when something is closed. The Timer's preset buttons are a little shorter to make room. Windows fade in and out.
@@ -11,7 +13,7 @@ Hand-written, grouped under **Feature** / **Bug fix** / **Improvement**. Newest 
 ### Improvement
 
 - Closing a widget now stops it, from the cross or from **Modules**: a closed Timer is cancelled instead of counting down out of sight and ringing later, and the IP widget makes no network calls while closed (#21).
-- CI runs on `macos-15`; GitHub no longer supports the `macos-14` runner.
+- CI runs on `macos-15`; GitHub no longer supports the `macos-14` runner (#20).
 
 ## 1.3.0 - 2026-12-08
 
