@@ -15,7 +15,6 @@ struct DeckTests {
     @Test func nothingIsClosedOnFirstLaunch() {
         let deck = DeckState(defaults: freshDefaults())
         #expect(deck.closedModules.isEmpty)
-        #expect(deck.canClose)
     }
 
     @Test func closedModulesAreListedInFixedOrder() {
@@ -25,13 +24,23 @@ struct DeckTests {
         #expect(deck.closedModules == [.clock, .ip])
     }
 
-    @Test func theLastWidgetCannotBeClosed() {
+    @Test func closingOneOfSeveralWidgetsDoesNotQuit() {
         let deck = DeckState(defaults: freshDefaults())
+        var quit = false
+        deck.close(.clock) { quit = true }
+        #expect(!quit)
+        #expect(deck.modules == [.timer, .ip])
+    }
+
+    @Test func closingTheLastWidgetQuitsAndItReturnsNextLaunch() {
+        let defaults = freshDefaults()
+        let deck = DeckState(defaults: defaults)
         deck.setEnabled(.clock, false)
         deck.setEnabled(.ip, false)
-        #expect(!deck.canClose)
-        deck.setEnabled(.timer, false)
-        #expect(deck.modules == [.timer])
+        var quit = false
+        deck.close(.timer) { quit = true }
+        #expect(quit)
+        #expect(DeckState(defaults: defaults).modules == [.timer])
     }
 
     @Test func openAndClosedWidgetsAreRemembered() {

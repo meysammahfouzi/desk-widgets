@@ -118,6 +118,16 @@ struct SegmentRing: View {
     }
 }
 
+/// Sizes of the Timer's buttons. Three rows, centred, leaving the top corner free
+/// for the widget's close and add buttons.
+enum TimerControlsLayout {
+    static let buttonHeight: CGFloat = 32
+    static let spacing: CGFloat = 6
+    static let height: CGFloat = 148
+    /// Distance from the top of the widget to the first row (14 pt is the widget's padding).
+    static let buttonsTop = 14 + (height - 3 * buttonHeight - 2 * spacing) / 2
+}
+
 /// Right-hand side of the Timer page: preset lengths while idle, controls once a timer exists.
 struct TimerControls: View {
     @EnvironmentObject var timer: TimerState
@@ -126,11 +136,11 @@ struct TimerControls: View {
     private let presets = [[5, 10], [15, 25], [30, 60]]
 
     var body: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: TimerControlsLayout.spacing) {
             switch timer.status {
             case .idle:
                 ForEach(presets, id: \.self) { row in
-                    HStack(spacing: 8) {
+                    HStack(spacing: TimerControlsLayout.spacing) {
                         ForEach(row, id: \.self) { minutes in
                             TimerButton(title: "\(minutes) min") { timer.start(minutes: minutes) }
                         }
@@ -149,7 +159,7 @@ struct TimerControls: View {
                 TimerButton(title: "Dismiss") { timer.cancel() }
             }
         }
-        .frame(width: 148, height: 148)
+        .frame(width: 148, height: TimerControlsLayout.height)
     }
 }
 
@@ -172,7 +182,7 @@ struct TimerButton: View {
                 .minimumScaleFactor(0.8)
                 .foregroundColor(prominent ? Color(hex: 0x10202F) : ink.strong)
                 .frame(maxWidth: .infinity)
-                .frame(height: 40)
+                .frame(height: TimerControlsLayout.buttonHeight)
         }
         .buttonStyle(TimerButtonStyle(prominent: prominent, ink: ink))
     }

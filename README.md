@@ -45,7 +45,8 @@ which is a separate app.
   particular browser, and it does not look at local (private) addresses.
 - **Close and open from the widget.** Point at a widget and two small buttons appear in its
   top-right corner: the red cross closes it, and **+** lists the closed widgets so you can bring
-  one back where it was. You can also right-click and use **Modules**. At least one widget stays on.
+  one back where it was. The cross on the only remaining widget quits the app; that widget is
+  back the next time you start it. You can also right-click and use **Modules**.
 - **Closed means stopped.** Closing the Timer cancels its countdown, without asking, so it never
   rings later. Closing the IP widget stops its network lookups.
 - **Resizable** per widget from 30% to 200% in the right-click menu, or by dragging an edge.

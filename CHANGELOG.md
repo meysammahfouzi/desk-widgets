@@ -6,7 +6,7 @@ Hand-written, grouped under **Feature** / **Bug fix** / **Improvement**. Newest 
 
 ### Feature
 
-- Point at a widget to get two buttons in its top-right corner: a red cross that closes it, and **+** to bring back a closed one (#21). The last widget has no cross, and **+** only shows when something is closed. Windows fade in and out.
+- Point at a widget to get two buttons in its top-right corner: a red cross that closes it, and **+** to bring back a closed one (#21). The cross on the last widget quits the app, and **+** only shows when something is closed. The Timer's preset buttons are a little shorter to make room. Windows fade in and out.
 
 ### Improvement
 

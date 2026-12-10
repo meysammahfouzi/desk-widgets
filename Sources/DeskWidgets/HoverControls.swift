@@ -2,7 +2,7 @@ import SwiftUI
 import AppKit
 
 /// The small buttons in a widget's top-right corner, shown while the mouse is over it:
-/// "+" opens a closed widget, the red cross closes this one.
+/// "+" opens a closed widget, the red cross closes this one (or quits, if it is the only one).
 struct HoverControls: View {
     let module: Module
 
@@ -15,19 +15,19 @@ struct HoverControls: View {
     private var ink: Ink { .current(glass: settings.glass, scheme: scheme) }
 
     var body: some View {
-        let size = HoverControlLayout.diameter(for: module, scale: widgetScale)
+        let size = HoverControlLayout.diameter(scale: widgetScale)
         HStack(spacing: HoverControlLayout.spacing) {
             if !deck.closedModules.isEmpty {
                 circleButton("plus", size: size, fill: ink.strong.opacity(0.18), symbol: ink.strong,
                              label: "Add a widget") { AddMenu.show(deck: deck) }
             }
-            if deck.canClose {
-                circleButton("xmark", size: size, fill: Color(hex: LoadTone.hot.colors.bottom), symbol: .white,
-                             label: "Close \(module.title)") { deck.setEnabled(module, false) }
+            circleButton("xmark", size: size, fill: Color(hex: LoadTone.hot.colors.bottom), symbol: .white,
+                         label: deck.enabled.count > 1 ? "Close \(module.title)" : "Quit Desk Widgets") {
+                deck.close(module) { NSApp.terminate(nil) }
             }
         }
         .padding(.top, HoverControlLayout.topInset)
-        .padding(.trailing, HoverControlLayout.trailingInset(diameter: size))
+        .padding(.trailing, HoverControlLayout.trailingInset)
         .opacity(hover.isHovering ? 1 : 0)
         .allowsHitTesting(hover.isHovering)
         .animation(.easeOut(duration: 0.15), value: hover.isHovering)
@@ -51,26 +51,14 @@ struct HoverControls: View {
 
 /// Size and place of the corner buttons, in widget points at 100%.
 enum HoverControlLayout {
-    static let topInset: CGFloat = 3
-    static let spacing: CGFloat = 4
-    /// The Timer's own buttons start this far below the top edge; ours must end above it.
-    static let timerButtonsTop: CGFloat = 20
+    static let topInset: CGFloat = 8
+    static let trailingInset: CGFloat = 10
+    static let spacing: CGFloat = 6
 
-    /// 16 pt, growing on a small widget so it stays clickable. The Timer's stay small
-    /// enough never to cover its buttons.
-    static func diameter(for module: Module, scale: CGFloat) -> CGFloat {
-        let cap: CGFloat = module == .timer ? timerButtonsTop - topInset : 28
-        return min(cap, max(16, 12 / max(scale, 0.01)))
-    }
-
-    /// Keeps the outer button inside the widget's rounded corner.
-    static func trailingInset(diameter: CGFloat) -> CGFloat {
-        let corner: CGFloat = 24
-        let radius = diameter / 2
-        let dy = corner - (topInset + radius)
-        let reach = corner - radius
-        let dx = max(0, reach * reach - dy * dy).squareRoot()
-        return max(0, corner - dx - radius).rounded(.up)
+    /// 20 pt, growing on a small widget so it stays clickable, but never so far that it
+    /// reaches the Timer's buttons.
+    static func diameter(scale: CGFloat) -> CGFloat {
+        min(26, max(20, 12 / max(scale, 0.01)))
     }
 }
 

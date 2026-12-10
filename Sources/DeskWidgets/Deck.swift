@@ -57,13 +57,16 @@ final class DeckState: ObservableObject {
     /// The switched-off modules, in the same order.
     var closedModules: [Module] { Module.allCases.filter { !enabled.contains($0) } }
 
-    /// False when only one widget is left: it can't be closed.
-    var canClose: Bool { enabled.count > 1 }
-
     /// Panels currently shown under a module's widget (0 while the drop-down is closed).
     func panelCount(for module: Module) -> Int { isOpen ? module.panelCount : 0 }
 
     func toggleDropDown() { isOpen.toggle() }
+
+    /// The widget's cross. Closing the last one quits the app; it stays switched on,
+    /// so it is there again at the next launch.
+    func close(_ module: Module, quit: () -> Void) {
+        if enabled == [module] { quit() } else { setEnabled(module, false) }
+    }
 
     /// Switches a module on or off. At least one module always stays on.
     func setEnabled(_ module: Module, _ on: Bool) {
