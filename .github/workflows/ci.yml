@@ -13,7 +13,7 @@ jobs:
   build:
     # A PR labelled `ci-blocked` skips every job; the checks were run locally.
     if: ${{ !contains(github.event.pull_request.labels.*.name, 'ci-blocked') }}
-    runs-on: macos-14
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
       - name: Build (release)
