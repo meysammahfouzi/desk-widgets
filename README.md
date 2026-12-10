@@ -43,15 +43,21 @@ which is a separate app.
   badge. If the STUN server does not answer, the widget says
   "WebRTC unchecked" and does not warn. This tests how your network routes UDP, not a
   particular browser, and it does not look at local (private) addresses.
-- **Modules.** Right-click and use **Modules** to turn widgets on or off. At least one stays on.
+- **Close and open from the widget.** Point at a widget and two small buttons appear in its
+  top-right corner: the red cross closes it, and **+** lists the closed widgets so you can bring
+  one back where it was. The cross on the only remaining widget quits the app; that widget is
+  back the next time you start it. You can also right-click and use **Modules**.
+- **Closed means stopped.** Closing the Timer cancels its countdown, without asking, so it never
+  rings later. Closing the IP widget stops its network lookups.
 - **Resizable** per widget from 30% to 200% in the right-click menu, or by dragging an edge.
 - **Glass background** (optional). A blurred, semi-transparent panel that follows your light or
   dark appearance setting.
-- **No Dock icon, no menu bar item.** Everything is in the right-click menu.
+- **No Dock icon, no menu bar item.** Everything is on the widgets and in their right-click menu.
 
 ## Network use and privacy
 
-The IP widget contacts these services every 5 minutes and whenever the network changes. Nothing
+While it is open, the IP widget contacts these services every 5 minutes and whenever the network
+changes. When you close it, nothing is contacted. Nothing
 is stored and there is no account or key:
 
 - `api.ipify.org` and `api6.ipify.org` (your public IPv4 and IPv6 address)
@@ -89,6 +95,7 @@ Sources/DeskWidgets/
   AppDelegate.swift    one floating panel per widget, sizing, glass blur layer, drop-down resizing
   Deck.swift           the list of modules, which are on, drop-down state
   MeterView.swift      widget view, panels, glass styling
+  HoverControls.swift  the close and add buttons shown when you point at a widget
   ClockViews.swift     Clock widget (and a time zones panel, not shown yet)
   TimerState.swift     countdown logic, alert sound and notification
   TimerViews.swift     Timer widget: ring, preset and control buttons
@@ -96,7 +103,7 @@ Sources/DeskWidgets/
   IPViews.swift        IP widget (flag, address, warning badge) and its drop-down
   Stun.swift           small STUN client and the leak decision
   Settings.swift       remembered settings (glass on/off)
-Tests/DeskWidgetsTests/  unit tests (STUN parsing, leak decision, flag emoji)
+Tests/DeskWidgetsTests/  unit tests (STUN parsing, leak decision, flag emoji, open and closed widgets)
 ```
 
 Adding a module means adding a case to `Module` in `Deck.swift`, a face view for the widget and

@@ -16,6 +16,15 @@ enum Module: String, CaseIterable, Identifiable {
         }
     }
 
+    /// SF Symbol shown next to the name in the add menu.
+    var symbol: String {
+        switch self {
+        case .clock: return "clock"
+        case .timer: return "timer"
+        case .ip: return "globe"
+        }
+    }
+
     /// How many panels this module shows in its drop-down.
     var panelCount: Int {
         switch self {
@@ -33,8 +42,11 @@ final class DeckState: ObservableObject {
     @Published private(set) var enabled: Set<Module>
     @Published private(set) var isOpen = false
 
-    init() {
-        let saved = (UserDefaults.standard.stringArray(forKey: "modules") ?? [])
+    private let defaults: UserDefaults
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        let saved = (defaults.stringArray(forKey: "modules") ?? [])
             .compactMap(Module.init(rawValue:))
         enabled = saved.isEmpty ? Set(Module.allCases) : Set(saved)
     }
@@ -42,10 +54,19 @@ final class DeckState: ObservableObject {
     /// The switched-on modules, in a fixed order (top to bottom when first placed).
     var modules: [Module] { Module.allCases.filter { enabled.contains($0) } }
 
+    /// The switched-off modules, in the same order.
+    var closedModules: [Module] { Module.allCases.filter { !enabled.contains($0) } }
+
     /// Panels currently shown under a module's widget (0 while the drop-down is closed).
     func panelCount(for module: Module) -> Int { isOpen ? module.panelCount : 0 }
 
     func toggleDropDown() { isOpen.toggle() }
+
+    /// The widget's cross. Closing the last one quits the app; it stays switched on,
+    /// so it is there again at the next launch.
+    func close(_ module: Module, quit: () -> Void) {
+        if enabled == [module] { quit() } else { setEnabled(module, false) }
+    }
 
     /// Switches a module on or off. At least one module always stays on.
     func setEnabled(_ module: Module, _ on: Bool) {
@@ -53,6 +74,14 @@ final class DeckState: ObservableObject {
         if on { next.insert(module) } else { next.remove(module) }
         guard !next.isEmpty else { return }
         enabled = next
-        UserDefaults.standard.set(modules.map(\.rawValue), forKey: "modules")
+        defaults.set(modules.map(\.rawValue), forKey: "modules")
     }
+}
+
+/// A closed widget is stopped, not just hidden: a closed Timer is cancelled (so it never chimes later),
+/// and the IP lookups run only while the IP widget is open. (The Clock has nothing in the background.)
+@MainActor
+func syncActivity(enabled: Set<Module>, timer: TimerState, ip: IPState) {
+    if !enabled.contains(.timer) { timer.cancel() }
+    if enabled.contains(.ip) { ip.start() } else { ip.stop() }
 }

@@ -2,6 +2,34 @@ import AppKit
 import SwiftUI
 import Combine
 
+/// Whether the mouse is over a widget's window.
+@MainActor
+final class HoverState: ObservableObject {
+    @Published var isHovering = false
+}
+
+/// Reports when the mouse enters or leaves. SwiftUI's `onHover` is not enough here:
+/// the app is never active and its windows never become key, so tracking must be "always".
+private final class HoverTrackingView: NSView {
+    let hover = HoverState()
+    private var area: NSTrackingArea?
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        if let area { removeTrackingArea(area) }
+        let area = NSTrackingArea(
+            rect: .zero,
+            options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect],
+            owner: self
+        )
+        addTrackingArea(area)
+        self.area = area
+    }
+
+    override func mouseEntered(with event: NSEvent) { hover.isHovering = true }
+    override func mouseExited(with event: NSEvent) { hover.isHovering = false }
+}
+
 /// Borderless, always-on-top panel that can be dragged by its background
 /// and never steals focus from the app you are working in.
 final class FloatingPanel: NSPanel, NSWindowDelegate {
@@ -25,7 +53,10 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
 
     /// Holds the blur layer at the back and the SwiftUI widget in front.
     /// (The blur layer is hidden when glass is off, so it must not be the parent of the widget.)
-    private let container = NSView()
+    private let container = HoverTrackingView()
+
+    /// Follows the mouse entering and leaving this window.
+    var hover: HoverState { container.hover }
 
     init(module: Module, scale: CGFloat) {
         self.module = module
@@ -162,7 +193,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var cancellables = Set<AnyCancellable>()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        syncPanels()
+        syncPanels(animate: false)
 
         // Apply the saved glass choice now, and again whenever it changes.
         settings.$glass
@@ -187,15 +218,40 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             .store(in: &cancellables)
     }
 
-    /// Makes the set of open windows match the switched-on modules.
-    private func syncPanels() {
+    /// Makes the set of open windows match the switched-on modules, and stops what was closed.
+    private func syncPanels(animate: Bool = true) {
+        syncActivity(enabled: deck.enabled, timer: timerState, ip: ipState)
         for (module, panel) in panels where !deck.enabled.contains(module) {
-            panel.close()
             panels[module] = nil
+            fadeOutAndClose(panel)
         }
         for (index, module) in deck.modules.enumerated() where panels[module] == nil {
-            panels[module] = makePanel(for: module, index: index)
+            let panel = makePanel(for: module, index: index)
+            panels[module] = panel
+            if animate { fadeIn(panel) }
         }
+    }
+
+    private static let fadeDuration: TimeInterval = 0.18
+
+    private func fadeIn(_ panel: NSPanel) {
+        panel.alphaValue = 0
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = Self.fadeDuration
+            panel.animator().alphaValue = 1
+        }
+    }
+
+    private func fadeOutAndClose(_ panel: NSPanel) {
+        // Give up the saved-position name now, so a widget reopened during the fade can take it.
+        panel.setFrameAutosaveName("")
+        panel.ignoresMouseEvents = true
+        NSAnimationContext.runAnimationGroup({ context in
+            context.duration = Self.fadeDuration
+            panel.animator().alphaValue = 0
+        }, completionHandler: {
+            panel.close()
+        })
     }
 
     private func scaleKey(_ module: Module) -> String { "scale.\(module.rawValue)" }
@@ -213,6 +269,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 .environmentObject(deck)
                 .environmentObject(timerState)
                 .environmentObject(ipState)
+                .environmentObject(panel.hover)
         )
         hosting.sizingOptions = []   // the window decides the size, not the SwiftUI content
         panel.install(content: hosting)

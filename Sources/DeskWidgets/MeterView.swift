@@ -78,6 +78,7 @@ struct ScaledMeter: View {
             VStack(spacing: WidgetLayout.trayGap) {
                 MeterView(module: module)
                     .frame(width: WidgetLayout.widget.width, height: WidgetLayout.widget.height)
+                    .overlay(alignment: .topTrailing) { HoverControls(module: module) }
                 if deck.isOpen {
                     DrawerView(module: module)
                 }
