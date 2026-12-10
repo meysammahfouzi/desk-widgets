@@ -4,6 +4,14 @@ Hand-written, grouped under **Feature** / **Bug fix** / **Improvement**. Newest 
 
 ## [Unreleased]
 
+### Feature
+
+- Point at a widget to get two buttons in its top-right corner: a red cross that closes it, and **+** to bring back a closed one (#21). The last widget has no cross, and **+** only shows when something is closed. Windows fade in and out.
+
+### Improvement
+
+- Closing a widget now stops it, from the cross or from **Modules**: a closed Timer is cancelled instead of counting down out of sight and ringing later, and the IP widget makes no network calls while closed (#21).
+
 ## 1.3.0 - 2026-12-08
 
 ### Feature

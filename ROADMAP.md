@@ -7,6 +7,7 @@ What is left to reach the next milestone, by phase. Check items off as they land
 - [x] CI build on pull requests
 - [x] IP page with flag and WebRTC leak warning (#3)
 - [x] Show all enabled widgets side by side (#17)
+- [x] Close and open widgets from the widget itself (#21)
 - [ ] Snap widgets to each other, and a "reset positions" menu item
 - [ ] Unit tests for the timer logic (`TimerState`)
 - [ ] Notify (sound or notification) when a WebRTC leak first appears

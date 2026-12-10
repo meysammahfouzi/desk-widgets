@@ -12,7 +12,7 @@ enum IPLookup: Equatable {
 }
 
 /// Looks up the public IP and its country over HTTPS, and checks for a WebRTC leak over UDP.
-/// Refreshes on launch, every few minutes and whenever the network changes.
+/// While running, it refreshes at the start, every few minutes and whenever the network changes.
 /// Nothing is stored; see the README for the services contacted.
 @MainActor
 final class IPState: ObservableObject {
@@ -21,7 +21,10 @@ final class IPState: ObservableObject {
     /// The address STUN saw us on (shown next to the public IP), if it answered.
     @Published private(set) var webrtcIP: String?
 
-    private let monitor = NWPathMonitor()
+    /// True between `start()` and `stop()`, that is while the IP widget is open.
+    private(set) var isRunning = false
+
+    private var monitor: NWPathMonitor?
     private var refreshTask: Task<Void, Never>?
     private var debounce: Task<Void, Never>?
     private var timer: Timer?
@@ -32,7 +35,10 @@ final class IPState: ObservableObject {
         return URLSession(configuration: config)
     }()
 
-    init() {
+    /// Begins looking up the address and watching the network. Does nothing if already running.
+    func start() {
+        guard !isRunning else { return }
+        isRunning = true
         // Screenshot aid: DESKWIDGETS_DEMO_IP="203.0.113.42,DE,Germany" shows a made-up address
         // and country and makes no network calls, so a real address never ends up in a picture.
         if let demo = ProcessInfo.processInfo.environment["DESKWIDGETS_DEMO_IP"] {
@@ -44,18 +50,40 @@ final class IPState: ObservableObject {
                 return
             }
         }
-        monitor.pathUpdateHandler = { [weak self] path in
+        // A cancelled monitor can't be started again, so each start gets a new one.
+        let monitor = NWPathMonitor()
+        monitor.pathUpdateHandler = { [weak self, weak monitor] path in
             let online = path.status == .satisfied
-            Task { @MainActor in self?.pathChanged(online: online) }
+            Task { @MainActor in
+                // An update that was already on its way when we stopped is ignored.
+                guard let self, let monitor, self.monitor === monitor else { return }
+                self.pathChanged(online: online)
+            }
         }
         monitor.start(queue: DispatchQueue(label: "ip.path"))
+        self.monitor = monitor
         timer = Timer.scheduledTimer(withTimeInterval: 300, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.refresh() }
         }
     }
 
+    /// Stops all network use and forgets what was found.
+    func stop() {
+        guard isRunning else { return }
+        isRunning = false
+        monitor?.cancel()
+        monitor = nil
+        timer?.invalidate()
+        timer = nil
+        debounce?.cancel()
+        refreshTask?.cancel()
+        lookup = .loading
+        leak = .unknown
+        webrtcIP = nil
+    }
+
     deinit {
-        monitor.cancel()
+        monitor?.cancel()
         timer?.invalidate()
     }
 
