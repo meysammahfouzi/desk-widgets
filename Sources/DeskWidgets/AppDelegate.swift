@@ -2,10 +2,12 @@ import AppKit
 import SwiftUI
 import Combine
 
-/// Whether the mouse is over a widget's window.
+/// What a widget's view needs to know about its window: whether the mouse is over it,
+/// and how wide the Timer's bar is while docked.
 @MainActor
 final class HoverState: ObservableObject {
     @Published var isHovering = false
+    @Published var barWidth: CGFloat?
 }
 
 /// Reports when the mouse enters or leaves. SwiftUI's `onHover` is not enough here:
@@ -51,7 +53,7 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
 
     /// Size at 100% in the current state, including any open drop-down panels.
     private var currentBase: NSSize {
-        if isCompact { return CompactLayout.size(for: module) }
+        if isCompact { return CompactLayout.size(for: module, barWidth: hover.barWidth) }
         return NSSize(width: WidgetLayout.widget.width,
                       height: WidgetLayout.widget.height + WidgetLayout.trayExtra(panels: trayPanels))
     }
@@ -183,6 +185,7 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
         guard compact != isCompact else { return }
         let scale = chosenScale
         isCompact = compact
+        hover.barWidth = nil
         trayPanels = 0
         let size = NSSize(width: currentBase.width * scale, height: currentBase.height * scale)
         var newFrame = NSRect(x: frame.maxX - size.width, y: frame.maxY - size.height,
@@ -196,6 +199,24 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
         invalidateShadow()
         // A window that shrank away from the pointer gets no "mouse exited".
         hover.isHovering = newFrame.contains(NSEvent.mouseLocation)
+    }
+
+    /// Gives the Timer's bar the Clock's width and scale, or with no Clock its own size again.
+    func fitBar(under clock: FloatingPanel?) {
+        let size: NSSize
+        if let clock {
+            hover.barWidth = clock.frame.width / clock.scale
+            size = NSSize(width: clock.frame.width, height: (currentBase.height * clock.scale).rounded())
+        } else {
+            guard hover.barWidth != nil else { return }
+            hover.barWidth = nil
+            size = NSSize(width: currentBase.width * chosenScale, height: currentBase.height * chosenScale)
+        }
+        guard size != frame.size else { return }
+        setFrame(NSRect(x: frame.maxX - size.width, y: frame.maxY - size.height,
+                        width: size.width, height: size.height), display: true)
+        updateGlassMask()
+        invalidateShadow()
     }
 
     /// A move with the button held and the pointer on this window is the user dragging it.
@@ -294,13 +315,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         window.parent?.removeChildWindow(window)
     }
 
+    /// Returns an undocked bar to its own size, once any drag of it has ended.
+    private func releaseBar(_ bar: FloatingPanel) {
+        guard NSEvent.pressedMouseButtons & 1 == 0 else {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self, weak bar] in
+                guard let self, let bar, !self.deck.barIsDocked else { return }
+                self.releaseBar(bar)
+            }
+            return
+        }
+        bar.fitBar(under: nil)
+    }
+
     /// Puts the Timer's bar under the Clock and attaches it, so they move together; or lets it go.
     private func updateDock() {
         guard let bar = panels[.timer] else { return }
         guard deck.barIsDocked, let clock = panels[.clock] else {
             undock(bar)
+            releaseBar(bar)
             return
         }
+        bar.fitBar(under: clock)
         let visible = (clock.screen ?? NSScreen.main)?.visibleFrame ?? clock.frame
         bar.setFrameOrigin(DockLayout.origin(clock: clock.frame, bar: bar.frame.size,
                                              gap: WidgetLayout.trayGap * clock.scale, visible: visible))
@@ -343,6 +378,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 guard let self, let panel, self.deck.barIsDocked else { return }
                 self.undock(panel)
                 self.deck.undockBar()
+                self.releaseBar(panel)
             }
         }
         let hosting = NSHostingView(

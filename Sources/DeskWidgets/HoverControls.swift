@@ -81,7 +81,7 @@ struct CompactHoverControls: View {
     @Environment(\.widgetScale) private var widgetScale
 
     var body: some View {
-        let frames = CompactLayout.buttonFrames(for: module, scale: widgetScale)
+        let frames = CompactLayout.buttonFrames(for: module, scale: widgetScale, barWidth: hover.barWidth)
         ZStack(alignment: .topLeading) {
             button(at: frames[0]) {
                 // Opaque, so it reads on top of the digits, the bar or the flag.
@@ -91,8 +91,8 @@ struct CompactHoverControls: View {
             }
             button(at: frames[1]) { CloseButton(module: module, size: frames[1].width) }
         }
-        .frame(width: CompactLayout.size(for: module).width,
-               height: CompactLayout.size(for: module).height, alignment: .topLeading)
+        .frame(width: CompactLayout.size(for: module, barWidth: hover.barWidth).width,
+               height: CompactLayout.size(for: module, barWidth: hover.barWidth).height, alignment: .topLeading)
         .opacity(hover.isHovering ? 1 : 0)
         .allowsHitTesting(hover.isHovering)
         .animation(.easeOut(duration: 0.15), value: hover.isHovering)

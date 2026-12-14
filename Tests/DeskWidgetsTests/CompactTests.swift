@@ -145,3 +145,50 @@ struct CompactRenderTests {
         #expect(image.pixelsWide > 0)
     }
 }
+
+@MainActor
+struct DockedBarTests {
+    @Test(arguments: [false, true], [0.4, 1.0, 1.5])
+    func theDockedBarIsAsWideAsTheClock(clockCompact: Bool, scale: Double) {
+        let clock = FloatingPanel(module: .clock, scale: scale, compact: clockCompact)
+        let bar = FloatingPanel(module: .timer, scale: 1, compact: true)
+        bar.fitBar(under: clock)
+        #expect(bar.frame.width == clock.frame.width)
+        #expect(abs(bar.scale - clock.scale) < 0.02)
+    }
+
+    @Test func anUndockedBarGoesBackToItsOwnSize() {
+        let clock = FloatingPanel(module: .clock, scale: 0.4, compact: true)
+        let bar = FloatingPanel(module: .timer, scale: 1, compact: true)
+        bar.fitBar(under: clock)
+        bar.fitBar(under: nil)
+        #expect(bar.frame.width == 338)
+        #expect(bar.frame.height == 32)
+    }
+
+    @Test(arguments: [0.25, 0.4, 1.0, 3.0])
+    func buttonsFitInANarrowBar(scale: Double) {
+        let width = CompactLayout.size(for: .clock).width
+        let size = CompactLayout.size(for: .timer, barWidth: width)
+        #expect(size.width == width)
+        let frames = CompactLayout.buttonFrames(for: .timer, scale: scale, barWidth: width)
+        #expect(frames.allSatisfy { CGRect(origin: .zero, size: size).contains($0) })
+        #expect(!frames[0].intersects(frames[1]))
+    }
+}
+
+struct DigitalDigitTests {
+    @Test func eachDigitLightsItsOwnSegments() {
+        #expect(SevenSegment.segments(for: 8) == Set(SevenSegment.Segment.allCases))
+        #expect(SevenSegment.segments(for: 1) == [.upperRight, .lowerRight])
+        #expect(SevenSegment.segments(for: 0).count == 6)
+        #expect(!SevenSegment.segments(for: 0).contains(.middle))
+        #expect(Set((0...9).map { SevenSegment.segments(for: $0) }).count == 10)
+    }
+
+    @Test func theColonIsOnForTheFirstHalfOfEachSecond() {
+        #expect(SevenSegment.colonLit(at: Date(timeIntervalSinceReferenceDate: 100.0)))
+        #expect(!SevenSegment.colonLit(at: Date(timeIntervalSinceReferenceDate: 100.5)))
+        #expect(SevenSegment.colonLit(at: Date(timeIntervalSinceReferenceDate: 101.1)))
+    }
+}

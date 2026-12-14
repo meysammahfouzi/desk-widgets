@@ -3,9 +3,10 @@ import SwiftUI
 /// The small form of a widget: digital time, a progress bar, or the flag in a circle.
 struct CompactView: View {
     let module: Module
+    @EnvironmentObject private var window: HoverState
 
     var body: some View {
-        let size = CompactLayout.size(for: module)
+        let size = CompactLayout.size(for: module, barWidth: window.barWidth)
         Group {
             switch module {
             case .clock: DigitalClock()
@@ -25,12 +26,12 @@ struct DigitalClock: View {
     private var ink: Ink { .current(glass: settings.glass, scheme: scheme) }
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 1)) { context in
-            Text(ClockFormat.time(context.date, in: .current))
-                .font(.system(size: 38, weight: .bold))
-                .monospacedDigit()
-                .foregroundColor(ink.strong)
-                .accessibilityLabel("Clock \(ClockFormat.time(context.date, in: .current))")
+        // Ticks on the half seconds, for the blinking colon.
+        TimelineView(.periodic(from: Date(timeIntervalSinceReferenceDate: 0), by: 0.5)) { context in
+            let time = ClockFormat.time(context.date, in: .current)
+            SegmentTime(text: time, colonLit: SevenSegment.colonLit(at: context.date), color: ink.strong)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Clock \(time)")
         }
     }
 }

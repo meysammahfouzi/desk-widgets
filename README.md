@@ -44,9 +44,9 @@ which is a separate app.
   "WebRTC unchecked" and does not warn. This tests how your network routes UDP, not a
   particular browser, and it does not look at local (private) addresses.
 - **Compact forms.** Point at a widget and press **−** to shrink it: the Clock to a small digital
-  clock, the Timer to a narrow bar that fills as time passes (red and blinking when done), IP to
+  clock with old-style digits, the Timer to a narrow bar that fills as time passes (red and blinking when done), IP to
   the flag in a circle (a leak keeps its red ring and badge). Point at it again to expand or close
-  it. The Timer's bar docks under the Clock and moves with it; drag it away to place it anywhere.
+  it. The Timer's bar docks under the Clock, as wide as it, and moves with it; drag it away to place it anywhere.
 - **Close and open from the widget.** Point at a widget and small buttons appear in its
   top-right corner: the red cross closes it, and **+** lists the closed widgets so you can bring
   one back where it was. The cross on the only remaining widget quits the app; that widget is
@@ -102,6 +102,7 @@ Sources/DeskWidgets/
   HoverControls.swift  the buttons shown when you point at a widget
   Compact.swift        sizes, bar fill and docking for the small forms
   CompactViews.swift   digital clock, timer bar and flag circle
+  SevenSegment.swift   the digital clock's digits
   ClockViews.swift     Clock widget (and a time zones panel, not shown yet)
   TimerState.swift     countdown logic, alert sound and notification
   TimerViews.swift     Timer widget: ring, preset and control buttons

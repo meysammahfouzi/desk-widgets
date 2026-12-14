@@ -63,11 +63,12 @@ struct ScaledMeter: View {
     let module: Module
     @EnvironmentObject var settings: AppSettings
     @EnvironmentObject var deck: DeckState
+    @EnvironmentObject private var window: HoverState
 
     private var compact: Bool { deck.compact.contains(module) }
 
     private var baseSize: CGSize {
-        if compact { return CompactLayout.size(for: module) }
+        if compact { return CompactLayout.size(for: module, barWidth: window.barWidth) }
         return CGSize(
             width: WidgetLayout.widget.width,
             height: WidgetLayout.widget.height + WidgetLayout.trayExtra(panels: deck.panelCount(for: module))
@@ -100,7 +101,8 @@ struct ScaledMeter: View {
                 .scaleEffect(scale, anchor: .topLeading)
                 .frame(width: geo.size.width, height: geo.size.height, alignment: .topLeading)
                 .contextMenu {
-                    Menu("Size") {
+                    // A docked bar takes its size from the Clock.
+                    if !(module == .timer && deck.barIsDocked) { Menu("Size") {
                         ForEach(sizes, id: \.self) { size in
                             // A Toggle shows the native checkmark next to the current size.
                             Toggle("\(Int(size * 100))%", isOn: Binding(
@@ -110,7 +112,7 @@ struct ScaledMeter: View {
                                 }
                             ))
                         }
-                    }
+                    } }
                     if Module.allCases.count > 1 {
                         Menu("Modules") {
                             ForEach(Module.allCases) { module in
