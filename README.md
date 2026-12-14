@@ -36,7 +36,7 @@ which is a separate app.
   top-right corner (Clock, Timer, IP) and you can drag each one anywhere. Position and size are
   remembered per widget.
 - **Timer alert.** When a timer ends it chimes for up to a minute, until you stop it, and you get a notification (macOS asks for
-  permission the first time). The full timer widget shows the countdown; the compact bar shows progress only.
+  permission the first time). The full timer widget shows the countdown; the compact bar shows progress, and pointing at it shows the matching buttons under it.
 - **WebRTC leak check.** Browsers use STUN over UDP for WebRTC, and that traffic can bypass a
   VPN and show your real address. The IP widget sends the same kind of STUN request and compares
   the address it gets with the one websites see. If they differ, the flag gets a red warning
@@ -102,6 +102,7 @@ Sources/DeskWidgets/
   HoverControls.swift  the buttons shown when you point at a widget
   Compact.swift        sizes, bar fill and docking for the small forms
   CompactViews.swift   digital clock, timer bar and flag circle
+  TimerBarActions.swift  the buttons under the minimized timer bar
   SevenSegment.swift   the digital clock's digits
   ClockViews.swift     Clock widget (and a time zones panel, not shown yet)
   TimerState.swift     countdown logic, alert sound and notification

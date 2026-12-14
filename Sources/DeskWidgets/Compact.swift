@@ -38,12 +38,6 @@ enum CompactLayout {
         }
         return centers.map { CGRect(x: $0.x - d / 2, y: $0.y - d / 2, width: d, height: d) }
     }
-
-    /// The third button a finished Timer's bar gets, left of the other two, to stop the chime.
-    static func stopButtonFrame(scale: CGFloat, barWidth: CGFloat? = nil) -> CGRect {
-        let others = buttonFrames(for: .timer, scale: scale, barWidth: barWidth)
-        return others[0].offsetBy(dx: others[0].minX - others[1].minX, dy: 0)
-    }
 }
 
 /// How full the Timer's bar is: it fills from left to right as the time passes.

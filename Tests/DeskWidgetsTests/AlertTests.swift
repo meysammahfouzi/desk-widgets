@@ -14,6 +14,11 @@ struct AlertTests {
         try? await Task.sleep(nanoseconds: UInt64(seconds * 1e9))
     }
 
+    /// Waits for a number of chimes, however slowly a busy machine delivers them.
+    func waitForRings(_ rings: Int, _ count: Count) async {
+        for _ in 0..<1000 where count.rings < rings { await wait(0.01) }
+    }
+
     @Test func theDefaultIsAChimeEveryTwoSecondsForAMinute() {
         let timer = TimerState()
         #expect(timer.ringCount == 30)
@@ -24,7 +29,8 @@ struct AlertTests {
         let timer = timer(count)
         timer.start(minutes: 5)
         timer.finish()
-        await wait(0.5)
+        await waitForRings(5, count)
+        await wait(0.3)   // no sixth one follows
         #expect(count.rings == 5)
         #expect(timer.status == .finished)
     }
@@ -35,7 +41,7 @@ struct AlertTests {
         let timer = TimerState(ringEvery: 0.05, ringFor: 5) { count.rings += 1 }
         timer.start(minutes: 5)
         timer.finish()
-        await wait(0.12)
+        await waitForRings(1, count)
         if action == "again" { timer.restart() } else { timer.cancel() }
         let heard = count.rings
         #expect(heard >= 1)

@@ -6,7 +6,7 @@ Hand-written, grouped under **Feature** / **Bug fix** / **Improvement**. Newest 
 
 ### Improvement
 
-- A finished Timer now chimes every 2 seconds for up to a minute, until you dismiss it, run it again or close it. The minimized bar gets a stop button.
+- A finished Timer now chimes every 2 seconds for up to a minute, until you dismiss it, run it again or close it. Pointing at the minimized bar shows buttons under it for the state it is in: start (your last length), add a minute, pause, resume, cancel, restart or dismiss.
 - The IP widget's flag now fills its whole circle instead of sitting small in the middle.
 
 ### Feature

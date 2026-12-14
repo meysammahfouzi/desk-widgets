@@ -10,6 +10,9 @@ final class HoverState: ObservableObject {
     @Published var barWidth: CGFloat?
     /// The minimized Clock shows its analog face.
     @Published var dial = false
+    /// The Timer's bar shows its action buttons, under it or, at the bottom of the screen, above.
+    @Published var actionsShown = false
+    @Published var actionsAbove = false
 }
 
 /// Reports when the mouse enters or leaves. SwiftUI's `onHover` is not enough here:
@@ -20,7 +23,9 @@ private final class HoverTrackingView: NSView {
 
     override func updateTrackingAreas() {
         super.updateTrackingAreas()
-        if let area { removeTrackingArea(area) }
+        // Added once: with .inVisibleRect it follows the view's size by itself, and replacing
+        // it while the pointer is inside would lose the "mouse exited".
+        guard area == nil else { return }
         let area = NSTrackingArea(
             rect: .zero,
             options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect],
@@ -50,12 +55,20 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
     /// which is rounded to whole points and would drift with every switch.
     private(set) var chosenScale: CGFloat = 1
 
+    private var hoverSink: AnyCancellable?
+    /// True while the window moves itself, which must not count as a drag.
+    private var isAdjusting = false
+
     /// Called when the user drags this window.
     var onUserDrag: (() -> Void)?
 
     /// Size at 100% in the current state, including any open drop-down panels.
     private var currentBase: NSSize {
-        if isCompact { return CompactLayout.size(for: module, barWidth: hover.barWidth, dial: hover.dial) }
+        if isCompact {
+            var size = CompactLayout.size(for: module, barWidth: hover.barWidth, dial: hover.dial)
+            if hover.actionsShown { size.height += TimerBarAction.gap + TimerBarAction.rowHeight }
+            return size
+        }
         return NSSize(width: WidgetLayout.widget.width,
                       height: WidgetLayout.widget.height + WidgetLayout.trayExtra(panels: trayPanels))
     }
@@ -109,6 +122,41 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
         glassView.frame = container.bounds
         glassView.autoresizingMask = [.width, .height]
         container.addSubview(glassView)
+
+        if module == .timer {
+            hoverSink = hover.$isHovering.sink { [weak self] hovering in self?.showActions(hovering) }
+        }
+    }
+
+    /// Grows the small Timer by a row of buttons while the mouse is over it; the bar stays put.
+    private func showActions(_ show: Bool) {
+        guard isCompact, show != hover.actionsShown else { return }
+        // Not while something is being dragged across it.
+        if show && NSEvent.pressedMouseButtons & 1 != 0 { return }
+        let scale = self.scale
+        let extra = ((TimerBarAction.gap + TimerBarAction.rowHeight) * scale).rounded()
+        var newFrame = frame
+        if show {
+            let bottom = (screen ?? NSScreen.main)?.visibleFrame.minY ?? -.greatestFiniteMagnitude
+            hover.actionsAbove = frame.minY - extra < bottom
+            newFrame.size.height += extra
+            if !hover.actionsAbove { newFrame.origin.y -= extra }
+        } else {
+            newFrame.size.height -= extra
+            if !hover.actionsAbove { newFrame.origin.y += extra }
+        }
+        hover.actionsShown = show
+        isAdjusting = true
+        setFrame(newFrame, display: true)
+        isAdjusting = false
+        updateGlassMask()
+        invalidateShadow()
+    }
+
+    /// How far the window reaches below the bar for its buttons.
+    var actionsBelow: CGFloat {
+        hover.actionsShown && !hover.actionsAbove
+            ? ((TimerBarAction.gap + TimerBarAction.rowHeight) * scale).rounded() : 0
     }
 
     /// Puts the SwiftUI widget on top of the (optional) blur layer.
@@ -132,6 +180,8 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
         let s = scale
         let radius = (isCompact ? CompactLayout.cornerRadius(for: module, dial: hover.dial) : 24) * s
         let compact = isCompact
+        let rowHeight = TimerBarAction.rowHeight * s
+        let actions = hover.actionsShown ? (above: hover.actionsAbove, height: rowHeight) : nil
         let widgetHeight = WidgetLayout.widget.height * s
         let trayHeight = WidgetLayout.trayHeight * s
         let panels = trayPanels
@@ -140,6 +190,17 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
             // The widget sits at the top; the drop-down panel, when open, is two more rounded shapes below it.
             let top = compact ? rect
                 : NSRect(x: 0, y: rect.height - widgetHeight, width: rect.width, height: widgetHeight)
+            if let actions {
+                // The bar and, apart from it, the row of buttons.
+                let barHeight = CompactLayout.size(for: .timer).height * s
+                let bar = NSRect(x: 0, y: actions.above ? 0 : rect.height - barHeight,
+                                 width: rect.width, height: barHeight)
+                let row = NSRect(x: 0, y: actions.above ? rect.height - actions.height : 0,
+                                 width: rect.width, height: actions.height)
+                NSBezierPath(roundedRect: bar, xRadius: radius, yRadius: radius).fill()
+                NSBezierPath(roundedRect: row, xRadius: actions.height / 2, yRadius: actions.height / 2).fill()
+                return true
+            }
             NSBezierPath(roundedRect: top, xRadius: radius, yRadius: radius).fill()
             if panels > 0 {
                 // The drop-down panels stack under the widget, the first one at the very bottom.
@@ -190,6 +251,7 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
         isCompact = compact
         hover.dial = dial
         hover.barWidth = nil
+        hover.actionsShown = false
         trayPanels = 0
         let size = NSSize(width: currentBase.width * scale, height: currentBase.height * scale)
         var newFrame = NSRect(x: frame.maxX - size.width, y: frame.maxY - size.height,
@@ -217,8 +279,10 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
             size = NSSize(width: currentBase.width * chosenScale, height: currentBase.height * chosenScale)
         }
         guard size != frame.size else { return }
+        isAdjusting = true
         setFrame(NSRect(x: frame.maxX - size.width, y: frame.maxY - size.height,
                         width: size.width, height: size.height), display: true)
+        isAdjusting = false
         updateGlassMask()
         invalidateShadow()
     }
@@ -226,7 +290,7 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
     /// A move with the button held and the pointer on this window is the user dragging it.
     /// (A docked window also moves when its parent is dragged, but then the pointer is on the parent.)
     func windowDidMove(_ notification: Notification) {
-        if NSEvent.pressedMouseButtons & 1 != 0, frame.contains(NSEvent.mouseLocation) { onUserDrag?() }
+        if !isAdjusting, NSEvent.pressedMouseButtons & 1 != 0, frame.contains(NSEvent.mouseLocation) { onUserDrag?() }
     }
 
     /// Shows that many drop-down panels (0 closes them) by growing or shrinking the window downward.
@@ -341,8 +405,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         bar.fitBar(under: clock)
         let visible = (clock.screen ?? NSScreen.main)?.visibleFrame ?? clock.frame
-        bar.setFrameOrigin(DockLayout.origin(clock: clock.frame, bar: bar.frame.size,
-                                             gap: WidgetLayout.trayGap * clock.scale, visible: visible))
+        // Dock the bar itself; its row of buttons hangs below.
+        let barOnly = NSSize(width: bar.frame.width,
+                             height: (CompactLayout.size(for: .timer).height * bar.scale).rounded())
+        var origin = DockLayout.origin(clock: clock.frame, bar: barOnly,
+                                       gap: WidgetLayout.trayGap * clock.scale, visible: visible)
+        origin.y -= bar.actionsBelow
+        bar.setFrameOrigin(origin)
         if bar.parent !== clock { clock.addChildWindow(bar, ordered: .above) }
     }
 

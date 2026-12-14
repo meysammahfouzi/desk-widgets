@@ -258,14 +258,47 @@ struct DialClockTests {
     }
 }
 
-struct StopButtonTests {
-    /// While chiming, the bar gets a third button, also when it is as narrow as the dial.
-    @Test(arguments: [0.25, 0.4, 1.0], [CGFloat(120), 188, 338])
-    func theStopButtonFitsBesideTheOthers(scale: Double, width: CGFloat) {
-        let size = CompactLayout.size(for: .timer, barWidth: width)
-        let others = CompactLayout.buttonFrames(for: .timer, scale: scale, barWidth: width)
-        let stop = CompactLayout.stopButtonFrame(scale: scale, barWidth: width)
-        #expect(CGRect(origin: .zero, size: size).contains(stop))
-        #expect(others.allSatisfy { !$0.intersects(stop) })
+@MainActor
+struct BarActionTests {
+    @Test func eachStateOffersItsOwnButtons() {
+        #expect(TimerBarAction.actions(for: .idle) == [.start])
+        #expect(TimerBarAction.actions(for: .running) == [.addMinute, .pause, .cancel])
+        #expect(TimerBarAction.actions(for: .paused) == [.resume, .cancel])
+        #expect(TimerBarAction.actions(for: .finished) == [.restart, .dismiss])
+    }
+
+    @Test func startUsesTheLastLength() {
+        let defaults = UserDefaults(suiteName: "BarActionTests.\(UUID().uuidString)")!
+        let timer = TimerState(defaults: defaults)
+        #expect(timer.lastMinutes == 5)
+        timer.start(minutes: 25)
+        timer.cancel()
+        #expect(TimerState(defaults: defaults).lastMinutes == 25)
+        TimerBarAction.start.perform(on: timer)
+        #expect(timer.status == .running)
+        #expect(timer.total == 25 * 60)
+        timer.cancel()
+    }
+
+    @Test(arguments: [CGFloat(0.4), 1.0])
+    func pointingAtTheBarMakesRoomUnderItAndLeavingTakesItBack(scale: CGFloat) {
+        let bar = FloatingPanel(module: .timer, scale: scale, compact: true)
+        bar.setFrameOrigin(NSPoint(x: 400, y: 400))
+        let before = bar.frame
+        bar.hover.isHovering = true
+        #expect(bar.frame.height > before.height)
+        #expect(bar.frame.maxY == before.maxY)
+        #expect(bar.frame.width == before.width)
+        #expect(abs(bar.scale - scale) < 0.01)
+        bar.hover.isHovering = false
+        #expect(bar.frame == before)
+    }
+
+    @Test(arguments: [Module.clock, .ip])
+    func otherSmallWidgetsDoNotGrow(module: Module) {
+        let panel = FloatingPanel(module: module, scale: 1, compact: true)
+        let before = panel.frame
+        panel.hover.isHovering = true
+        #expect(panel.frame == before)
     }
 }
