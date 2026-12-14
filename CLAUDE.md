@@ -12,7 +12,8 @@ Generic workflow rules (git, "pr", versioning, changelog, testing) come from the
 - Checks before a PR: `swift build -c release` and `swift test`
 - With only the Command Line Tools (no Xcode), `swift test` needs the CLT test framework paths:
   `F=/Library/Developer/CommandLineTools/Library/Developer/Frameworks; swift test -Xswiftc -F$F -Xswiftc -Xfrontend -Xswiftc -disable-cross-import-overlays -Xlinker -F$F -Xlinker -rpath -Xlinker $F`
-- Tests cover pure logic only (STUN parsing, leak decision); the views and live network calls are checked by hand.
+- CI runs on pull requests only, not on `main`. Label a PR `ci-blocked` before pushing to skip it; run the checks locally.
+- Tests cover pure logic, window sizing and offscreen rendering of the widgets; mouse actions and live network calls are checked by hand.
 
 ## Release
 
