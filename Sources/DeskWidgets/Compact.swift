@@ -22,6 +22,9 @@ enum CompactLayout {
         }
     }
 
+    /// Room left around the small flag circle, for its own soft shadow and a smooth edge.
+    static let badgeMargin: CGFloat = 4
+
     /// Where the hover buttons go at a given size: first "expand", then "close".
     /// They grow on a small widget, like the full widget's corner buttons.
     static func buttonFrames(for module: Module, scale: CGFloat, barWidth: CGFloat? = nil,

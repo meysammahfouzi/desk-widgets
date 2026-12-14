@@ -16,7 +16,12 @@ struct CompactView: View {
             }
         }
         .frame(width: size.width, height: size.height)
-        .background(PanelBackground(cornerRadius: CompactLayout.cornerRadius(for: module, dial: window.dial)))
+        .background {
+            // The flag brings its own rim; a panel behind it would show as a dark, ragged outline.
+            if module != .ip {
+                PanelBackground(cornerRadius: CompactLayout.cornerRadius(for: module, dial: window.dial))
+            }
+        }
     }
 }
 
@@ -88,7 +93,9 @@ struct IPBadge: View {
     @EnvironmentObject var ip: IPState
 
     var body: some View {
-        IPFlagWell(size: 96)
+        IPFlagWell(size: CompactLayout.size(for: .ip).width - 2 * CompactLayout.badgeMargin)
+            .background(Circle().fill(Color.black.opacity(0.2)).blur(radius: 2.5).offset(y: 1.5)
+                .padding(1))
             .help(IPText.summary(lookup: ip.lookup, leak: ip.leak))
     }
 }

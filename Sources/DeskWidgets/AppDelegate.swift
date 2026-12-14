@@ -109,6 +109,7 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
         isReleasedWhenClosed = false
         delegate = self
         isCompact = compact
+        hasShadow = !(compact && module == .ip)   // the small flag draws its own
         hover.dial = dial
         chosenScale = scale
         allowsToolTipsWhenApplicationIsInactive = true
@@ -225,6 +226,7 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
         let s = scale
         let radius = (isCompact ? CompactLayout.cornerRadius(for: module, dial: hover.dial) : 24) * s
         let compact = isCompact
+        let isBadge = module == .ip
         let actions = hover.actions
         let widgetHeight = WidgetLayout.widget.height * s
         let trayHeight = WidgetLayout.trayHeight * s
@@ -241,6 +243,11 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
                     let corner = (part == actions.bar ? 16 : min(12, part.height / 2)) * s
                     NSBezierPath(roundedRect: flipped, xRadius: corner, yRadius: corner).fill()
                 }
+                return true
+            }
+            if compact && isBadge {
+                let inset = CompactLayout.badgeMargin * s
+                NSBezierPath(ovalIn: rect.insetBy(dx: inset, dy: inset)).fill()
                 return true
             }
             NSBezierPath(roundedRect: top, xRadius: radius, yRadius: radius).fill()
@@ -296,6 +303,7 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
         collapse()
         let scale = chosenScale
         isCompact = compact
+        hasShadow = !(compact && module == .ip)
         hover.dial = dial
         hover.barWidth = nil
         trayPanels = 0

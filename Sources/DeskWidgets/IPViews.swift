@@ -75,7 +75,10 @@ struct IPFlagWell: View {
 
     var body: some View {
         ZStack {
+            // Just inside the rim, so no dark edge shows around it. It backs a flag that
+            // doesn't cover the circle (Nepal's), and the globe.
             GaugeWell()
+                .padding(flagImage == nil ? 0 : 1.5)
             if let flagImage {
                 // A little larger than the circle, so the flag's waving edges stay outside it.
                 Image(nsImage: flagImage)

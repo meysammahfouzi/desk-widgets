@@ -412,3 +412,42 @@ struct FlagFrameTests {
         #expect(lower > 0.45 && lower < brightness(1.5) - 0.1)
     }
 }
+
+/// The small flag circle must stay clear of its window's edge, with nothing dark around the rim:
+/// either shows up as a ragged outline on a light desktop.
+@MainActor
+struct FlagBadgeEdgeTests {
+    @Test func nothingDarkOrClippedSurroundsTheSmallFlag() {
+        setenv("DESKWIDGETS_DEMO_IP", "203.0.113.42,NL,Netherlands", 1)
+        defer { unsetenv("DESKWIDGETS_DEMO_IP") }
+        let ip = IPState()
+        ip.start()
+        let host = NSHostingView(rootView: CompactView(module: .ip)
+            .environmentObject(ip).environmentObject(AppSettings.shared).environmentObject(HoverState()))
+        host.frame = NSRect(x: 0, y: 0, width: 96, height: 96)
+        host.layoutSubtreeIfNeeded()
+        let image = host.bitmapImageRepForCachingDisplay(in: host.bounds)!
+        host.cacheDisplay(in: host.bounds, to: image)
+        let pixelsPerPoint = Double(image.pixelsWide) / 96
+        // Walk round the circle, just outside the rim.
+        for degrees in stride(from: 0.0, to: 360, by: 5) {
+            for radius in [45.5, 47.5] {
+                let x = (48 + radius * cos(degrees * .pi / 180)) * pixelsPerPoint
+                let y = (48 + radius * sin(degrees * .pi / 180)) * pixelsPerPoint
+                let color = image.colorAt(x: Int(x), y: Int(y))!.usingColorSpace(.sRGB)!
+                let darkness = color.alphaComponent * (1 - color.brightnessComponent)
+                #expect(darkness < 0.25, "at \(degrees)°, radius \(radius)")
+            }
+        }
+    }
+
+    @Test func theSmallFlagHasNoSystemShadow() {
+        #expect(!FloatingPanel(module: .ip, scale: 1, compact: true).hasShadow)
+        #expect(FloatingPanel(module: .clock, scale: 1, compact: true).hasShadow)
+        let panel = FloatingPanel(module: .ip, scale: 1, compact: false)
+        panel.setCompact(true)
+        #expect(!panel.hasShadow)
+        panel.setCompact(false)
+        #expect(panel.hasShadow)
+    }
+}
