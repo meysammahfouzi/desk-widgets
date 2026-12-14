@@ -9,7 +9,7 @@ enum CompactLayout {
         switch module {
         case .clock: return dial ? CGSize(width: 120, height: 120) : CGSize(width: 188, height: 64)
         case .timer: return CGSize(width: barWidth ?? 338, height: 32)
-        case .ip:    return CGSize(width: 96, height: 96)
+        case .ip:    return CGSize(width: 120, height: 120)   // the dial's circle
         }
     }
 
@@ -18,14 +18,14 @@ enum CompactLayout {
         switch module {
         case .clock: return dial ? 60 : 20
         case .timer: return 16
-        case .ip:    return 48
+        case .ip:    return 60
         }
     }
 
     /// The flag circle's third button, at the top: look the address up again.
     static func refreshButtonFrame(scale: CGFloat) -> CGRect {
         let d = HoverControlLayout.diameter(scale: scale)
-        return CGRect(x: size(for: .ip).width / 2 - d / 2, y: 25 - d / 2, width: d, height: d)
+        return CGRect(x: size(for: .ip).width / 2 - d / 2, y: 28 - d / 2, width: d, height: d)
     }
 
     /// The flag circle and the analog dial stand on their own: a raised rim and their own shadow,
@@ -49,7 +49,7 @@ enum CompactLayout {
             ? [CGPoint(x: 44, y: 92), CGPoint(x: 76, y: 92)]                  // a row under the hands
             : [CGPoint(x: 166, y: 47), CGPoint(x: 166, y: 17)]                // a column on the right
         case .timer: centers = [CGPoint(x: end - 48, y: 16), CGPoint(x: end - 18, y: 16)]   // at the right end
-        case .ip:    centers = [CGPoint(x: 32, y: 71), CGPoint(x: 64, y: 71)]     // a row under the flag
+        case .ip:    centers = [CGPoint(x: 44, y: 92), CGPoint(x: 76, y: 92)]     // a row under the flag
         }
         return centers.map { CGRect(x: $0.x - d / 2, y: $0.y - d / 2, width: d, height: d) }
     }

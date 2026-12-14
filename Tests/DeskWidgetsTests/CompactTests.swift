@@ -424,16 +424,16 @@ struct FlagBadgeEdgeTests {
         ip.start()
         let host = NSHostingView(rootView: CompactView(module: .ip)
             .environmentObject(ip).environmentObject(AppSettings.shared).environmentObject(HoverState()))
-        host.frame = NSRect(x: 0, y: 0, width: 96, height: 96)
+        host.frame = NSRect(x: 0, y: 0, width: 120, height: 120)
         host.layoutSubtreeIfNeeded()
         let image = host.bitmapImageRepForCachingDisplay(in: host.bounds)!
         host.cacheDisplay(in: host.bounds, to: image)
-        let pixelsPerPoint = Double(image.pixelsWide) / 96
+        let pixelsPerPoint = Double(image.pixelsWide) / 120
         // Walk round the circle, just outside the rim.
         for degrees in stride(from: 0.0, to: 360, by: 5) {
-            for radius in [45.5, 47.5] {
-                let x = (48 + radius * cos(degrees * .pi / 180)) * pixelsPerPoint
-                let y = (48 + radius * sin(degrees * .pi / 180)) * pixelsPerPoint
+            for radius in [57.5, 59.5] {
+                let x = (60 + radius * cos(degrees * .pi / 180)) * pixelsPerPoint
+                let y = (60 + radius * sin(degrees * .pi / 180)) * pixelsPerPoint
                 let color = image.colorAt(x: Int(x), y: Int(y))!.usingColorSpace(.sRGB)!
                 let darkness = color.alphaComponent * (1 - color.brightnessComponent)
                 #expect(darkness < 0.25, "at \(degrees)°, radius \(radius)")
@@ -459,17 +459,17 @@ struct FlagSizeTests {
         let panel = FloatingPanel(module: .ip, scale: 0.5, compact: false)
         panel.setCompact(true)
         panel.setScale(1.5, animate: false)
-        #expect(panel.frame.width == 144)          // 96 at 150%
+        #expect(panel.frame.width == 180)          // 120 at 150%
         panel.setCompact(false)
         #expect(panel.frame.width == 169)          // 338 at 50%, as before
         panel.setScale(1, animate: false)
         panel.setCompact(true)
-        #expect(panel.frame.width == 144)          // the circle kept its own
+        #expect(panel.frame.width == 180)          // the circle kept its own
     }
 
     @Test func aSavedCircleSizeIsUsedAtLaunch() {
         let panel = FloatingPanel(module: .ip, scale: 0.5, smallScale: 2, compact: true)
-        #expect(panel.frame.width == 192)
+        #expect(panel.frame.width == 240)
         #expect(panel.sizeKey == "scale.ip.compact")
         panel.setCompact(false)
         #expect(panel.frame.width == 169)
@@ -634,5 +634,17 @@ struct DialFrameTests {
         #expect(!panel.hasShadow)
         panel.setCompact(false)
         #expect(panel.hasShadow)
+    }
+}
+
+/// The flag circle and the analog dial are the same circle, so they match at the same size setting.
+@MainActor
+struct MatchingCircleTests {
+    @Test(arguments: [0.4, 1.0, 2.0])
+    func theSmallFlagIsAsBigAsTheDial(scale: Double) {
+        let flag = FloatingPanel(module: .ip, scale: scale, compact: true)
+        let dial = FloatingPanel(module: .clock, scale: scale, compact: true, dial: true)
+        #expect(flag.frame.size == dial.frame.size)
+        #expect(CompactLayout.cornerRadius(for: .ip) == CompactLayout.cornerRadius(for: .clock, dial: true))
     }
 }
