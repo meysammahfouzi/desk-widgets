@@ -45,7 +45,7 @@ which is a separate app.
   particular browser, and it does not look at local (private) addresses.
 - **Compact forms.** Point at a widget and press **−** to shrink it: the Clock to a small digital
   clock with old-style digits, the Timer to a narrow bar that fills as time passes (red and blinking when done), IP to
-  the flag in a circle (a leak keeps its red ring and badge). Point at it again to expand or close
+  the flag filling a circle (a leak keeps its red ring and badge). Point at it again to expand or close
   it. The Timer's bar docks under the Clock, as wide as it, and moves with it; drag it away to place it anywhere.
 - **Close and open from the widget.** Point at a widget and small buttons appear in its
   top-right corner: the red cross closes it, and **+** lists the closed widgets so you can bring

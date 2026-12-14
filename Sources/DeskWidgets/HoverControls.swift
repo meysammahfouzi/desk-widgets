@@ -48,7 +48,7 @@ struct CircleButton: View {
                 .font(.system(size: size * 0.55, weight: .heavy))
                 .foregroundColor(symbol)
                 .frame(width: size, height: size)
-                .background(Circle().fill(fill))
+                .background(Circle().fill(fill).shadow(color: .black.opacity(0.35), radius: 2))
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)

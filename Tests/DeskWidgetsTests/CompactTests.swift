@@ -192,3 +192,27 @@ struct DigitalDigitTests {
         #expect(SevenSegment.colonLit(at: Date(timeIntervalSinceReferenceDate: 101.1)))
     }
 }
+
+/// Japan's flag is white apart from the middle, so white at the rim means the flag reaches it.
+@MainActor
+struct FlagFillTests {
+    @Test(arguments: [84.0, 96.0, 148.0])
+    func theFlagFillsTheWholeCircle(size: Double) {
+        setenv("DESKWIDGETS_DEMO_IP", "203.0.113.42,JP,Japan", 1)
+        defer { unsetenv("DESKWIDGETS_DEMO_IP") }
+        let ip = IPState()
+        ip.start()
+        let host = NSHostingView(rootView: IPFlagWell(size: size)
+            .environmentObject(ip).environmentObject(AppSettings.shared))
+        host.frame = NSRect(x: 0, y: 0, width: size, height: size)
+        host.layoutSubtreeIfNeeded()
+        let image = host.bitmapImageRepForCachingDisplay(in: host.bounds)!
+        host.cacheDisplay(in: host.bounds, to: image)
+        let w = Double(image.pixelsWide), h = Double(image.pixelsHigh)
+        for (x, y) in [(0.5, 0.07), (0.5, 0.93), (0.07, 0.5), (0.93, 0.5)] {
+            let color = image.colorAt(x: Int(w * x), y: Int(h * y))!.usingColorSpace(.sRGB)!
+            #expect(min(color.redComponent, color.greenComponent, color.blueComponent) > 0.6,
+                    "at \(x), \(y)")
+        }
+    }
+}

@@ -1,4 +1,5 @@
 import SwiftUI
+import AppKit
 
 /// The IP page: the flag of the public IP's country in a round well on the left, the address
 /// and the WebRTC leak status on the right. A leak turns the well red and adds a warning badge.
@@ -66,22 +67,33 @@ struct IPFlagWell: View {
     private var leaking: Bool { if case .leaking = ip.leak { return true } else { return false } }
     private var isOk: Bool { if case .ok = ip.lookup { return true } else { return false } }
 
-    private var flag: String {
-        switch ip.lookup {
-        case .ok(_, let code, _): return Flag.emoji(code)
-        default: return "🌐"
-        }
+    /// The country's flag cut out of its emoji, or nil while there is no country to show.
+    private var flagImage: NSImage? {
+        guard case .ok(_, let code, _) = ip.lookup else { return nil }
+        return FlagImage.of(code)
     }
 
     var body: some View {
         ZStack {
             GaugeWell()
+            if let flagImage {
+                // A little larger than the circle, so the flag's waving edges stay outside it.
+                Image(nsImage: flagImage)
+                    .resizable()
+                    .interpolation(.high)
+                    .scaledToFill()
+                    .frame(width: size * 1.16, height: size * 1.16)
+                    .frame(width: size, height: size)
+                    .clipShape(Circle())
+                Circle().stroke(Color.black.opacity(0.35), lineWidth: 1)
+            } else {
+                Text("🌐")
+                    .font(.system(size: size * 0.49))
+                    .opacity(isOk ? 1 : 0.45)
+            }
             Circle()
-                .stroke(Color(hex: LoadTone.hot.colors.mid), lineWidth: 5)
+                .strokeBorder(Color(hex: LoadTone.hot.colors.mid), lineWidth: 6)
                 .opacity(leaking ? 1 : 0)
-            Text(flag)
-                .font(.system(size: size * 0.49))
-                .opacity(isOk ? 1 : 0.45)
         }
         .overlay(alignment: .bottomTrailing) {
             if leaking {
@@ -95,6 +107,48 @@ struct IPFlagWell: View {
         .frame(width: size, height: size)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(IPText.summary(lookup: ip.lookup, leak: ip.leak))
+    }
+}
+
+/// A flag emoji as a picture without the empty space around it, so it can fill a circle.
+@MainActor
+enum FlagImage {
+    private static var cache: [String: NSImage] = [:]
+
+    /// nil when there is no flag for the code.
+    static func of(_ code: String) -> NSImage? {
+        if let image = cache[code] { return image }
+        let emoji = Flag.emoji(code)
+        guard emoji != "🌐", let image = draw(emoji) else { return nil }
+        cache[code] = image
+        return image
+    }
+
+    private static func draw(_ emoji: String) -> NSImage? {
+        let side = 320
+        guard let context = CGContext(data: nil, width: side, height: side, bitsPerComponent: 8,
+                                      bytesPerRow: side * 4, space: CGColorSpaceCreateDeviceRGB(),
+                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(cgContext: context, flipped: false)
+        let text = NSAttributedString(string: emoji, attributes: [.font: NSFont.systemFont(ofSize: 240)])
+        let size = text.size()
+        text.draw(at: NSPoint(x: (CGFloat(side) - size.width) / 2, y: (CGFloat(side) - size.height) / 2))
+        NSGraphicsContext.restoreGraphicsState()
+
+        guard let data = context.data else { return nil }
+        let pixels = data.bindMemory(to: UInt8.self, capacity: side * side * 4)
+        var minX = side, minY = side, maxX = -1, maxY = -1
+        for y in 0..<side {
+            for x in 0..<side where pixels[(y * side + x) * 4 + 3] > 200 {
+                minX = min(minX, x); maxX = max(maxX, x)
+                minY = min(minY, y); maxY = max(maxY, y)
+            }
+        }
+        guard maxX >= minX, let whole = context.makeImage(),
+              let cut = whole.cropping(to: CGRect(x: minX, y: minY, width: maxX - minX + 1,
+                                                  height: maxY - minY + 1)) else { return nil }
+        return NSImage(cgImage: cut, size: NSSize(width: cut.width, height: cut.height))
     }
 }
 

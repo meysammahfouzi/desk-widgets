@@ -74,7 +74,7 @@ struct IPBadge: View {
     @EnvironmentObject var ip: IPState
 
     var body: some View {
-        IPFlagWell(size: 84)
+        IPFlagWell(size: 96)
             .help(IPText.summary(lookup: ip.lookup, leak: ip.leak))
     }
 }
