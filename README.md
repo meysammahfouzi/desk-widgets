@@ -47,6 +47,7 @@ which is a separate app.
   clock with old-style digits, the Timer to a narrow bar that fills as time passes (red and blinking when done), IP to
   the flag filling a circle (a leak keeps its red ring and badge). Point at it again to expand or close
   it. The Timer's bar docks under the Clock, as wide as it, and moves with it; drag it away to place it anywhere.
+  The IP circle remembers its own size, apart from the full IP widget.
 - **Close and open from the widget.** Point at a widget and small buttons appear in its
   top-right corner: the red cross closes it, and **+** lists the closed widgets so you can bring
   one back where it was. The cross on the only remaining widget quits the app; that widget is

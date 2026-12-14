@@ -451,3 +451,38 @@ struct FlagBadgeEdgeTests {
         #expect(panel.hasShadow)
     }
 }
+
+/// The flag widget keeps one size for its full form and another for its circle.
+@MainActor
+struct FlagSizeTests {
+    @Test func resizingTheCircleLeavesTheFullWidgetAlone() {
+        let panel = FloatingPanel(module: .ip, scale: 0.5, compact: false)
+        panel.setCompact(true)
+        panel.setScale(1.5, animate: false)
+        #expect(panel.frame.width == 144)          // 96 at 150%
+        panel.setCompact(false)
+        #expect(panel.frame.width == 169)          // 338 at 50%, as before
+        panel.setScale(1, animate: false)
+        panel.setCompact(true)
+        #expect(panel.frame.width == 144)          // the circle kept its own
+    }
+
+    @Test func aSavedCircleSizeIsUsedAtLaunch() {
+        let panel = FloatingPanel(module: .ip, scale: 0.5, smallScale: 2, compact: true)
+        #expect(panel.frame.width == 192)
+        #expect(panel.sizeKey == "scale.ip.compact")
+        panel.setCompact(false)
+        #expect(panel.frame.width == 169)
+        #expect(panel.sizeKey == "scale.ip")
+    }
+
+    @Test(arguments: [Module.clock, .timer])
+    func otherWidgetsKeepOneSizeForBothForms(module: Module) {
+        let panel = FloatingPanel(module: module, scale: 0.5, compact: false)
+        panel.setCompact(true)
+        panel.setScale(1, animate: false)
+        #expect(panel.sizeKey == "scale.\(module.rawValue)")
+        panel.setCompact(false)
+        #expect(panel.frame.width == 338)
+    }
+}

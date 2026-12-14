@@ -50,9 +50,22 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
     /// Whether the widget is in its small form.
     private(set) var isCompact = false
 
-    /// The size the user picked (1 = 100%), shared by both forms. Kept apart from the frame,
-    /// which is rounded to whole points and would drift with every switch.
-    private(set) var chosenScale: CGFloat = 1
+    /// The sizes the user picked (1 = 100%). Kept apart from the frame, which is rounded
+    /// to whole points and would drift with every switch.
+    private var fullScale: CGFloat = 1
+    private var smallScale: CGFloat?
+
+    /// The flag widget sizes its circle apart from its full form; the others share one size.
+    private var usesSmallScale: Bool { isCompact && module == .ip }
+
+    /// The picked size of the form now showing.
+    private(set) var chosenScale: CGFloat {
+        get { usesSmallScale ? smallScale ?? fullScale : fullScale }
+        set { if usesSmallScale { smallScale = newValue } else { fullScale = newValue } }
+    }
+
+    /// Where the picked size of the form now showing is saved.
+    var sizeKey: String { "scale.\(module.rawValue)" + (usesSmallScale ? ".compact" : "") }
 
     private var hoverSink: AnyCancellable?
     private var statusSink: AnyCancellable?
@@ -86,8 +99,9 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
     /// Follows the mouse entering and leaving this window.
     var hover: HoverState { container.hover }
 
-    init(module: Module, scale: CGFloat, compact: Bool, dial: Bool = false) {
+    init(module: Module, scale full: CGFloat, smallScale: CGFloat? = nil, compact: Bool, dial: Bool = false) {
         self.module = module
+        let scale = compact && module == .ip ? smallScale ?? full : full
         let base = compact ? CompactLayout.size(for: module, dial: dial) : WidgetLayout.widget
         super.init(
             contentRect: NSRect(
@@ -111,7 +125,8 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
         isCompact = compact
         hasShadow = !(compact && module == .ip)   // the small flag draws its own
         hover.dial = dial
-        chosenScale = scale
+        fullScale = full
+        self.smallScale = smallScale
         allowsToolTipsWhenApplicationIsInactive = true
 
         // The glass follows the system appearance: light glass in light mode, dark glass in dark mode.
@@ -301,8 +316,8 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
     func setCompact(_ compact: Bool, dial: Bool = false) {
         guard compact != isCompact else { return }
         collapse()
-        let scale = chosenScale
         isCompact = compact
+        let scale = chosenScale   // the new form's size
         hasShadow = !(compact && module == .ip)
         hover.dial = dial
         hover.barWidth = nil
@@ -501,8 +516,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let stored = defaults.object(forKey: scaleKey(module)) as? Double
             ?? defaults.object(forKey: "scale") as? Double ?? 1
         let scale = CGFloat(min(3, max(0.25, stored)))
+        let smallScale = (defaults.object(forKey: scaleKey(module) + ".compact") as? Double)
+            .map { CGFloat(min(3, max(0.25, $0))) }
 
-        let panel = FloatingPanel(module: module, scale: scale, compact: deck.compact.contains(module),
+        let panel = FloatingPanel(module: module, scale: scale, smallScale: smallScale,
+                                  compact: deck.compact.contains(module),
                                   dial: module == .clock && deck.clockDial)
         if module == .timer {
             panel.follow(timerState)
@@ -527,7 +545,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Restore the last position, or start stacked under the other widgets in the top-right corner.
         let name = "DeskWidgetsPanel.\(module.rawValue)"
         if panel.setFrameUsingName(name) {
-            panel.setScale(scale, animate: false)
+            panel.setScale(panel.chosenScale, animate: false)
         } else if let screen = NSScreen.main {
             let visible = screen.visibleFrame
             let top = visible.maxY - 24 - CGFloat(index) * (panel.frame.height + WidgetLayout.trayGap)
@@ -544,9 +562,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Remember the size the user picked for this widget (menu or edge drag).
         NotificationCenter.default
             .publisher(for: NSWindow.didResizeNotification, object: panel)
-            .sink { [weak self, weak panel, key = scaleKey(module)] _ in
+            .sink { [weak self, weak panel] _ in
                 guard let panel, panel.isVisible else { return }
-                UserDefaults.standard.set(Double(panel.chosenScale), forKey: key)
+                UserDefaults.standard.set(Double(panel.chosenScale), forKey: panel.sizeKey)
                 if panel.module != .ip { self?.updateDock() }
             }
             .store(in: &cancellables)

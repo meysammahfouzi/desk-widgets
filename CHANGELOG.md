@@ -12,7 +12,7 @@ Hand-written, grouped under **Feature** / **Bug fix** / **Improvement**. Newest 
 
 ### Feature
 
-- Each widget can be minimized with the **−** button that appears when you point at it, and expanded again the same way (#23). The Clock becomes either a small digital clock with old-style seven-segment digits and a blinking colon, or just its analog dial (a button for each), the Timer a narrow row of the ring's pills that lights up as time passes, the newest one blinking, and IP the flag filling a circle (a WebRTC leak keeps its red ring and badge). The bar docks under the Clock, takes its width and moves with it; drag it away to place it on its own. The choice is remembered between launches.
+- Each widget can be minimized with the **−** button that appears when you point at it, and expanded again the same way (#23). The Clock becomes either a small digital clock with old-style seven-segment digits and a blinking colon, or just its analog dial (a button for each), the Timer a narrow row of the ring's pills that lights up as time passes, the newest one blinking, and IP the flag filling a circle (a WebRTC leak keeps its red ring and badge). The bar docks under the Clock, takes its width and moves with it; drag it away to place it on its own. The choice is remembered between launches. The IP circle has its own size, so resizing it leaves the full widget as it was.
 
 ## 1.4.0 - 2026-12-10
 
