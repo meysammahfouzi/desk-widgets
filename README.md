@@ -103,9 +103,10 @@ Sources/DeskWidgets/
   MeterView.swift      widget view, panels, glass styling
   HoverControls.swift  the buttons shown when you point at a widget
   Compact.swift        sizes, bar fill and docking for the small forms
-  CompactViews.swift   digital clock, timer bar and flag circle
+  CompactViews.swift   digital clock, timer bar, and the dial, timer and flag circles
   TimerBarActions.swift  the buttons under the minimized timer bar
   SevenSegment.swift   the digital clock's digits
+  Reveal.swift         the pop-in animation of the hover controls
   ClockViews.swift     Clock widget (and a time zones panel, not shown yet)
   TimerState.swift     countdown logic, alert sound and notification
   TimerViews.swift     Timer widget: ring, preset and control buttons
