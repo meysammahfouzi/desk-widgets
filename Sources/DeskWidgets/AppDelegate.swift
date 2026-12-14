@@ -13,8 +13,8 @@ final class HoverState: ObservableObject {
     /// the window from there redraws the widget with the old value.)
     var onHoverChange: ((Bool) -> Void)?
     @Published var barWidth: CGFloat?
-    /// The minimized Clock shows its analog face.
-    @Published var dial = false
+    /// The minimized Clock or Timer is a circle.
+    @Published var round = false
     /// Set while the small Timer shows its time and buttons around the bar.
     @Published var actions: BarHoverLayout?
 }
@@ -86,7 +86,7 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
     private var currentBase: NSSize {
         if isCompact {
             return hover.actions?.size
-                ?? CompactLayout.size(for: module, barWidth: hover.barWidth, dial: hover.dial)
+                ?? CompactLayout.size(for: module, barWidth: hover.barWidth, round: hover.round)
         }
         return NSSize(width: WidgetLayout.widget.width,
                       height: WidgetLayout.widget.height + WidgetLayout.trayExtra(panels: trayPanels))
@@ -102,10 +102,10 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
     /// Follows the mouse entering and leaving this window.
     var hover: HoverState { container.hover }
 
-    init(module: Module, scale full: CGFloat, smallScale: CGFloat? = nil, compact: Bool, dial: Bool = false) {
+    init(module: Module, scale full: CGFloat, smallScale: CGFloat? = nil, compact: Bool, round: Bool = false) {
         self.module = module
         let scale = compact && module == .ip ? smallScale ?? full : full
-        let base = compact ? CompactLayout.size(for: module, dial: dial) : WidgetLayout.widget
+        let base = compact ? CompactLayout.size(for: module, round: round) : WidgetLayout.widget
         super.init(
             contentRect: NSRect(
                 origin: .zero,
@@ -126,8 +126,8 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
         isReleasedWhenClosed = false
         delegate = self
         isCompact = compact
-        hasShadow = !(compact && CompactLayout.isBadge(module, dial: dial))   // a badge draws its own
-        hover.dial = dial
+        hasShadow = !(compact && CompactLayout.isBadge(module, round: round))   // a badge draws its own
+        hover.round = round
         fullScale = full
         self.smallScale = smallScale
         allowsToolTipsWhenApplicationIsInactive = true
@@ -192,14 +192,19 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
         if isMouseDown() { return }
         let rest = frame
         let s = scale
-        let barWidth = CompactLayout.size(for: .timer, barWidth: hover.barWidth).width
+        let round = hover.round
+        let barWidth = CompactLayout.size(for: .timer, barWidth: hover.barWidth, round: round).width
         func layout(above: Bool, timeOnRight: Bool) -> BarHoverLayout {
-            BarHoverLayout(status: status, scale: s, barWidth: barWidth, above: above, timeOnRight: timeOnRight)
+            BarHoverLayout(status: status, scale: s, barWidth: barWidth, above: above, timeOnRight: timeOnRight,
+                           round: round, atRightEdge: atRightEdge)
         }
+        var atRightEdge = false
         var next = layout(above: false, timeOnRight: false)
         if let visible = (screen ?? NSScreen.main)?.visibleFrame {
+            // The buttons of the circle stick out on both sides of it.
+            atRightEdge = round && rest.maxX + (next.size.width - next.bar.width) / 2 * s > visible.maxX
             next = layout(above: rest.minY - (next.size.height * s - rest.height) < visible.minY,
-                          timeOnRight: rest.minX - (next.size.width * s - rest.width) < visible.minX)
+                          timeOnRight: rest.minX - (next.size.width * s - rest.width) / (round ? 2 : 1) < visible.minX)
         }
         let bar = barRect(of: next)
         let width = bar.width == 0 ? rest.width : rest.width + ((next.size.width - next.bar.width) * s).rounded()
@@ -242,10 +247,11 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
         let size = glassView.bounds.size
         guard size.width > 0, size.height > 0 else { return }
         let s = scale
-        let radius = (isCompact ? CompactLayout.cornerRadius(for: module, dial: hover.dial) : 24) * s
+        let radius = (isCompact ? CompactLayout.cornerRadius(for: module, round: hover.round) : 24) * s
         let compact = isCompact
-        let isBadge = CompactLayout.isBadge(module, dial: hover.dial)
+        let isBadge = CompactLayout.isBadge(module, round: hover.round)
         let actions = hover.actions
+        let isRound = hover.round
         let widgetHeight = WidgetLayout.widget.height * s
         let trayHeight = WidgetLayout.trayHeight * s
         let panels = trayPanels
@@ -258,6 +264,11 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
                 for part in actions.parts {
                     let flipped = NSRect(x: part.minX * s, y: rect.height - part.maxY * s,
                                          width: part.width * s, height: part.height * s)
+                    if part == actions.bar && isRound {
+                        let inset = CompactLayout.badgeMargin * s
+                        NSBezierPath(ovalIn: flipped.insetBy(dx: inset, dy: inset)).fill()
+                        continue
+                    }
                     let corner = (part == actions.bar ? 16 : min(12, part.height / 2)) * s
                     NSBezierPath(roundedRect: flipped, xRadius: corner, yRadius: corner).fill()
                 }
@@ -316,13 +327,13 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
 
     /// Switches between the full and small form. The top-right corner stays put,
     /// so the button just clicked stays near the pointer.
-    func setCompact(_ compact: Bool, dial: Bool = false) {
+    func setCompact(_ compact: Bool, round: Bool = false) {
         guard compact != isCompact else { return }
         collapse()
         isCompact = compact
         let scale = chosenScale   // the new form's size
-        hasShadow = !(compact && CompactLayout.isBadge(module, dial: dial))
-        hover.dial = dial
+        hasShadow = !(compact && CompactLayout.isBadge(module, round: round))
+        hover.round = round
         hover.barWidth = nil
         trayPanels = 0
         let size = NSSize(width: currentBase.width * scale, height: currentBase.height * scale)
@@ -431,7 +442,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             .receive(on: DispatchQueue.main)
             .sink { [weak self] compact in
                 guard let self else { return }
-                for (module, panel) in self.panels { panel.setCompact(compact.contains(module), dial: module == .clock && self.deck.clockDial) }
+                for (module, panel) in self.panels { panel.setCompact(compact.contains(module), round: self.deck.isRound(module)) }
                 self.updateDock()
             }
             .store(in: &cancellables)
@@ -524,7 +535,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         let panel = FloatingPanel(module: module, scale: scale, smallScale: smallScale,
                                   compact: deck.compact.contains(module),
-                                  dial: module == .clock && deck.clockDial)
+                                  round: deck.isRound(module))
         if module == .timer {
             panel.follow(timerState)
             panel.onUserDrag = { [weak self, weak panel] in

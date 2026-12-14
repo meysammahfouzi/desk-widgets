@@ -84,6 +84,8 @@ struct TimerRing: View {
 struct SegmentRing: View {
     let fraction: Double
     var tone: LoadTone = .normal
+    /// Turns the last lit segment off, for a blink.
+    var blinkingOut = false
 
     private let segmentCount = 26
     private let sweep = 270.0
@@ -100,7 +102,7 @@ struct SegmentRing: View {
     var body: some View {
         ZStack {
             ForEach(0..<segmentCount, id: \.self) { index in
-                SegmentPill(on: index < litCount, tone: tone)
+                SegmentPill(on: index < litCount && !(blinkingOut && index == litCount - 1), tone: tone)
                     .frame(width: segmentWidth, height: segmentLength)
                     .offset(y: -(outerRadius - segmentLength / 2))
                     .frame(width: wellSize, height: wellSize)

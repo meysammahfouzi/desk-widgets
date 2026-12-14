@@ -70,7 +70,7 @@ struct ScaledMeter: View {
     private var baseSize: CGSize {
         if compact {
             return window.actions?.size
-                ?? CompactLayout.size(for: module, barWidth: window.barWidth, dial: window.dial)
+                ?? CompactLayout.size(for: module, barWidth: window.barWidth, round: window.round)
         }
         return CGSize(
             width: WidgetLayout.widget.width,

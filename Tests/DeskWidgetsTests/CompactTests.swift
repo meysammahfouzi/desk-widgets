@@ -236,11 +236,11 @@ struct DialClockTests {
 
     @Test(arguments: [0.25, 0.4, 1.0, 3.0])
     func buttonsFitInsideTheDial(scale: Double) {
-        let size = CompactLayout.size(for: .clock, dial: true)
+        let size = CompactLayout.size(for: .clock, round: true)
         #expect(size.width == size.height)
-        let radius = CompactLayout.cornerRadius(for: .clock, dial: true)
+        let radius = CompactLayout.cornerRadius(for: .clock, round: true)
         #expect(radius == size.width / 2)
-        let frames = CompactLayout.buttonFrames(for: .clock, scale: scale, dial: true)
+        let frames = CompactLayout.buttonFrames(for: .clock, scale: scale, round: true)
         #expect(frames.allSatisfy { hypot($0.midX - radius, $0.midY - radius) + $0.width / 2 <= radius })
         #expect(!frames[0].intersects(frames[1]))
     }
@@ -248,7 +248,7 @@ struct DialClockTests {
     @Test func theDialIsARoundWindowAndTheBarMatchesIt() {
         let clock = FloatingPanel(module: .clock, scale: 0.4, compact: false)
         let full = clock.frame
-        clock.setCompact(true, dial: true)
+        clock.setCompact(true, round: true)
         #expect(clock.frame.width == clock.frame.height)
         let bar = FloatingPanel(module: .timer, scale: 1, compact: true)
         bar.fitBar(under: clock)
@@ -582,7 +582,7 @@ struct IPRefreshTests {
 struct DialFrameTests {
     private func render() -> NSBitmapImageRep {
         let window = HoverState()
-        window.dial = true
+        window.round = true
         let host = NSHostingView(rootView: CompactView(module: .clock)
             .environmentObject(AppSettings.shared).environmentObject(window))
         host.frame = NSRect(x: 0, y: 0, width: 120, height: 120)
@@ -628,9 +628,9 @@ struct DialFrameTests {
     }
 
     @Test func theDialHasNoSystemShadow() {
-        #expect(!FloatingPanel(module: .clock, scale: 1, compact: true, dial: true).hasShadow)
+        #expect(!FloatingPanel(module: .clock, scale: 1, compact: true, round: true).hasShadow)
         let panel = FloatingPanel(module: .clock, scale: 1, compact: false)
-        panel.setCompact(true, dial: true)
+        panel.setCompact(true, round: true)
         #expect(!panel.hasShadow)
         panel.setCompact(false)
         #expect(panel.hasShadow)
@@ -643,8 +643,108 @@ struct MatchingCircleTests {
     @Test(arguments: [0.4, 1.0, 2.0])
     func theSmallFlagIsAsBigAsTheDial(scale: Double) {
         let flag = FloatingPanel(module: .ip, scale: scale, compact: true)
-        let dial = FloatingPanel(module: .clock, scale: scale, compact: true, dial: true)
+        let dial = FloatingPanel(module: .clock, scale: scale, compact: true, round: true)
         #expect(flag.frame.size == dial.frame.size)
-        #expect(CompactLayout.cornerRadius(for: .ip) == CompactLayout.cornerRadius(for: .clock, dial: true))
+        #expect(CompactLayout.cornerRadius(for: .ip) == CompactLayout.cornerRadius(for: .clock, round: true))
+    }
+}
+
+/// The Timer's second small form: a circle like the dial, with the ring and the time left inside.
+@MainActor
+struct RoundTimerTests {
+    private func freshDefaults() -> UserDefaults {
+        UserDefaults(suiteName: "RoundTimerTests.\(UUID().uuidString)")!
+    }
+
+    @Test func theChosenFormIsRememberedAndOnlyTheBarDocks() {
+        let defaults = freshDefaults()
+        let deck = DeckState(defaults: defaults)
+        deck.minimizeTimer(round: true)
+        #expect(DeckState(defaults: defaults).compact.contains(.timer))
+        #expect(DeckState(defaults: defaults).timerRound)
+        #expect(!deck.barIsDocked)
+        deck.setCompact(.timer, false)
+        deck.minimizeTimer(round: false)
+        #expect(!DeckState(defaults: defaults).timerRound)
+        #expect(deck.barIsDocked)
+    }
+
+    @Test(arguments: [0.4, 1.0])
+    func itIsTheSameCircleAsTheDial(scale: Double) {
+        let timer = FloatingPanel(module: .timer, scale: scale, compact: true, round: true)
+        let dial = FloatingPanel(module: .clock, scale: scale, compact: true, round: true)
+        #expect(timer.frame.size == dial.frame.size)
+        #expect(!timer.hasShadow)
+        #expect(CompactLayout.cornerRadius(for: .timer, round: true) == 60)
+        #expect(CompactLayout.buttonFrames(for: .timer, scale: scale, round: true)
+                == CompactLayout.buttonFrames(for: .clock, scale: scale, round: true))
+    }
+
+    @Test(arguments: [TimerState.Status.idle, .running, .paused, .finished])
+    func theTextButtonsStackUnderTheCircle(status: TimerState.Status) {
+        let layout = BarHoverLayout(status: status, scale: 0.4, barWidth: 120, above: false,
+                                    timeOnRight: false, round: true)
+        #expect(layout.bar.size == CGSize(width: 120, height: 120))
+        #expect(layout.time == nil)   // the time is already in the circle
+        #expect(layout.buttons.count == TimerBarAction.actions(for: status).count)
+        #expect(layout.buttons.allSatisfy { $0.minY >= layout.bar.maxY && $0.midX == layout.bar.midX })
+        #expect(layout.buttons[0].width >= layout.fontSize * 6)   // room for "Start 5 Min"
+        let whole = CGRect(origin: .zero, size: layout.size)
+        #expect(layout.parts.allSatisfy { whole.contains($0) })
+    }
+
+    @Test func atAScreenEdgeTheButtonsOpenInwards() {
+        func layout(left: Bool, right: Bool) -> BarHoverLayout {
+            BarHoverLayout(status: .running, scale: 0.4, barWidth: 120, above: false,
+                           timeOnRight: left, round: true, atRightEdge: right)
+        }
+        #expect(layout(left: true, right: false).bar.minX == 0)
+        #expect(layout(left: false, right: true).bar.maxX == layout(left: false, right: true).size.width)
+    }
+
+    @Test func hoveringGrowsTheWindowAndTheCircleStaysPut() {
+        let timer = TimerState(defaults: freshDefaults(), ring: {})
+        let panel = FloatingPanel(module: .timer, scale: 0.5, compact: true, round: true)
+        panel.follow(timer)
+        panel.isMouseDown = { false }
+        panel.setFrameOrigin(NSPoint(x: 600, y: 500))
+        let rest = panel.frame
+        panel.hover.isHovering = true
+        #expect(panel.frame.height > rest.height)
+        #expect(panel.restFrame == rest)
+        panel.hover.isHovering = false
+        #expect(panel.frame == rest)
+    }
+
+    private func render(_ timer: TimerState) -> NSBitmapImageRep {
+        let window = HoverState()
+        window.round = true
+        let host = NSHostingView(rootView: CompactView(module: .timer)
+            .environmentObject(timer).environmentObject(AppSettings.shared).environmentObject(window))
+        host.frame = NSRect(x: 0, y: 0, width: 120, height: 120)
+        host.layoutSubtreeIfNeeded()
+        let image = host.bitmapImageRepForCachingDisplay(in: host.bounds)!
+        host.cacheDisplay(in: host.bounds, to: image)
+        return image
+    }
+
+    @Test func itHasTheRimAndLightsTheRingOnceStarted() {
+        let timer = TimerState(defaults: freshDefaults(), ring: {})
+        func bluePixels(_ image: NSBitmapImageRep) -> Int {
+            var count = 0
+            for x in 0..<image.pixelsWide {
+                for y in 0..<image.pixelsHigh {
+                    let c = image.colorAt(x: x, y: y)!.usingColorSpace(.sRGB)!
+                    if c.blueComponent > 0.8 && c.redComponent < 0.55 { count += 1 }
+                }
+            }
+            return count
+        }
+        let idle = render(timer)
+        let rim = idle.colorAt(x: idle.pixelsWide / 2, y: Int(5.5 * Double(idle.pixelsHigh) / 120))!
+        #expect(rim.usingColorSpace(.sRGB)!.brightnessComponent > 0.8)
+        timer.start(minutes: 5)
+        #expect(bluePixels(render(timer)) > bluePixels(idle) + 100)
+        timer.cancel()
     }
 }

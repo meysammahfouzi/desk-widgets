@@ -73,6 +73,11 @@ struct SegmentTime: View {
 
     static let digitSize = CGSize(width: 21, height: 40)
 
+    /// How wide the text is drawn: its digits and colons, 5 points apart.
+    static func width(of text: String) -> CGFloat {
+        text.reduce(0) { $0 + ($1.wholeNumberValue == nil ? 7 : digitSize.width) } + CGFloat(max(0, text.count - 1)) * 5
+    }
+
     var body: some View {
         HStack(spacing: 5) {
             ForEach(Array(text.enumerated()), id: \.offset) { _, character in

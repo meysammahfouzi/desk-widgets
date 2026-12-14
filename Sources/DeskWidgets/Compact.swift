@@ -4,20 +4,20 @@ import SwiftUI
 /// Rects use a top-left origin, as SwiftUI does.
 enum CompactLayout {
     /// `barWidth` is the Timer's bar width while it is docked to the Clock.
-    /// `dial` picks the Clock's second small form, the analog face alone.
-    static func size(for module: Module, barWidth: CGFloat? = nil, dial: Bool = false) -> CGSize {
+    /// `round` picks the circle form of the Clock (its analog face) or of the Timer.
+    static func size(for module: Module, barWidth: CGFloat? = nil, round: Bool = false) -> CGSize {
         switch module {
-        case .clock: return dial ? CGSize(width: 120, height: 120) : CGSize(width: 188, height: 64)
-        case .timer: return CGSize(width: barWidth ?? 338, height: 32)
+        case .clock: return round ? CGSize(width: 120, height: 120) : CGSize(width: 188, height: 64)
+        case .timer: return round ? CGSize(width: 120, height: 120) : CGSize(width: barWidth ?? 338, height: 32)
         case .ip:    return CGSize(width: 120, height: 120)   // the dial's circle
         }
     }
 
     /// Half the height makes a capsule (the Timer's bar) or a circle (the IP flag).
-    static func cornerRadius(for module: Module, dial: Bool = false) -> CGFloat {
+    static func cornerRadius(for module: Module, round: Bool = false) -> CGFloat {
         switch module {
-        case .clock: return dial ? 60 : 20
-        case .timer: return 16
+        case .clock: return round ? 60 : 20
+        case .timer: return round ? 60 : 16
         case .ip:    return 60
         }
     }
@@ -28,10 +28,10 @@ enum CompactLayout {
         return CGRect(x: size(for: .ip).width / 2 - d / 2, y: 28 - d / 2, width: d, height: d)
     }
 
-    /// The flag circle and the analog dial stand on their own: a raised rim and their own shadow,
+    /// The flag circle, the analog dial and the round Timer stand on their own: a raised rim and their own shadow,
     /// with no panel behind them and no system shadow.
-    static func isBadge(_ module: Module, dial: Bool = false) -> Bool {
-        module == .ip || (module == .clock && dial)
+    static func isBadge(_ module: Module, round: Bool = false) -> Bool {
+        module == .ip || round
     }
 
     /// Room left around such a circle, for its own soft shadow and a smooth edge.
@@ -40,15 +40,17 @@ enum CompactLayout {
     /// Where the hover buttons go at a given size: first "expand", then "close".
     /// They grow on a small widget, like the full widget's corner buttons.
     static func buttonFrames(for module: Module, scale: CGFloat, barWidth: CGFloat? = nil,
-                             dial: Bool = false) -> [CGRect] {
+                             round: Bool = false) -> [CGRect] {
         let end = size(for: .timer, barWidth: barWidth).width
         let d = HoverControlLayout.diameter(scale: scale)
         let centers: [CGPoint]
         switch module {
-        case .clock: centers = dial
+        case .clock: centers = round
             ? [CGPoint(x: 44, y: 92), CGPoint(x: 76, y: 92)]                  // a row under the hands
             : [CGPoint(x: 166, y: 47), CGPoint(x: 166, y: 17)]                // a column on the right
-        case .timer: centers = [CGPoint(x: end - 48, y: 16), CGPoint(x: end - 18, y: 16)]   // at the right end
+        case .timer: centers = round
+            ? [CGPoint(x: 44, y: 92), CGPoint(x: 76, y: 92)]
+            : [CGPoint(x: end - 48, y: 16), CGPoint(x: end - 18, y: 16)]   // at the right end
         case .ip:    centers = [CGPoint(x: 44, y: 92), CGPoint(x: 76, y: 92)]     // a row under the flag
         }
         return centers.map { CGRect(x: $0.x - d / 2, y: $0.y - d / 2, width: d, height: d) }

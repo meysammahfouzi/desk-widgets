@@ -50,6 +50,9 @@ final class DeckState: ObservableObject {
     /// Whether the minimized Clock is the analog face rather than digits.
     @Published private(set) var clockDial: Bool
 
+    /// Whether the minimized Timer is a circle rather than a bar.
+    @Published private(set) var timerRound: Bool
+
     private let defaults: UserDefaults
 
     init(defaults: UserDefaults = .standard) {
@@ -61,6 +64,7 @@ final class DeckState: ObservableObject {
             .compactMap(Module.init(rawValue:)))
         barUndocked = defaults.bool(forKey: "barUndocked")
         clockDial = defaults.bool(forKey: "clockDial")
+        timerRound = defaults.bool(forKey: "timerRound")
     }
 
     /// The switched-on modules, in a fixed order (top to bottom when first placed).
@@ -89,9 +93,21 @@ final class DeckState: ObservableObject {
         setCompact(.clock, true)
     }
 
+    /// Minimizes the Timer to a circle, or to its bar.
+    func minimizeTimer(round: Bool) {
+        timerRound = round
+        defaults.set(round, forKey: "timerRound")
+        setCompact(.timer, true)
+    }
+
+    /// Whether the module's small form is a circle of the dial's kind. (The flag is always one.)
+    func isRound(_ module: Module) -> Bool {
+        (module == .clock && clockDial) || (module == .timer && timerRound)
+    }
+
     /// Whether the Timer's bar is attached to the Clock's window.
     var barIsDocked: Bool {
-        compact.contains(.timer) && !barUndocked && enabled.contains(.timer) && enabled.contains(.clock)
+        compact.contains(.timer) && !timerRound && !barUndocked && enabled.contains(.timer) && enabled.contains(.clock)
     }
 
     func undockBar() { setBarUndocked(true) }

@@ -6,20 +6,21 @@ struct CompactView: View {
     @EnvironmentObject private var window: HoverState
 
     var body: some View {
-        let size = CompactLayout.size(for: module, barWidth: window.barWidth, dial: window.dial)
+        let size = CompactLayout.size(for: module, barWidth: window.barWidth, round: window.round)
         Group {
             switch module {
             case .clock:
-                if window.dial { DialClock() } else { DigitalClock() }
-            case .timer: TimerProgressBar()
+                if window.round { DialClock() } else { DigitalClock() }
+            case .timer:
+                if window.round { TimerDial() } else { TimerProgressBar() }
             case .ip: IPBadge()
             }
         }
         .frame(width: size.width, height: size.height)
         .background {
             // A badge brings its own rim; a panel behind it would show as a dark, ragged outline.
-            if !CompactLayout.isBadge(module, dial: window.dial) {
-                PanelBackground(cornerRadius: CompactLayout.cornerRadius(for: module, dial: window.dial))
+            if !CompactLayout.isBadge(module, round: window.round) {
+                PanelBackground(cornerRadius: CompactLayout.cornerRadius(for: module, round: window.round))
             }
         }
     }
@@ -28,7 +29,7 @@ struct CompactView: View {
 /// The full clock's analog face in the same raised rim as the flag.
 struct DialClock: View {
     var body: some View {
-        let size = CompactLayout.size(for: .clock, dial: true).width - 2 * CompactLayout.badgeMargin
+        let size = CompactLayout.size(for: .clock, round: true).width - 2 * CompactLayout.badgeMargin
         TimelineView(.periodic(from: .now, by: 1)) { context in
             AnalogClock(date: context.date)
                 .scaleEffect((size - 3) / 148)   // ends under the rim, so no dark fringe outside it
@@ -36,6 +37,53 @@ struct DialClock: View {
                 .overlay(RaisedFrame(width: max(4, size * 0.04)))
         }
         .badgeShadow()
+    }
+}
+
+/// The Timer in the dial's circle: the full Timer's ring, with the time left in the middle.
+/// The last lit pill blinks while it runs; all of them blink when it is done.
+struct TimerDial: View {
+    @EnvironmentObject var timer: TimerState
+
+    var body: some View {
+        let size = CompactLayout.size(for: .timer, round: true).width - 2 * CompactLayout.badgeMargin
+        let active = timer.status == .running || timer.status == .finished
+        TimelineView(.periodic(from: .now, by: active ? 0.5 : 60)) { context in
+            face(at: context.date)
+                .scaleEffect((size - 3) / 148)
+                .frame(width: size, height: size)
+                .overlay(RaisedFrame(width: max(4, size * 0.04)))
+        }
+        .badgeShadow()
+    }
+
+    private func face(at date: Date) -> some View {
+        let status = timer.status
+        let remaining = timer.remaining(at: date)
+        let blinkOn = Int(date.timeIntervalSinceReferenceDate * 2) % 2 == 0
+        let fraction: Double
+        switch status {
+        case .idle:     fraction = 0
+        case .finished: fraction = blinkOn ? 1 : 0
+        default:        fraction = timer.total > 0 ? min(1, remaining / timer.total) : 0
+        }
+        // Idle shows what the Start button would count down from.
+        let time = ClockFormat.countdown(status == .idle ? Double(timer.lastMinutes * 60)
+                                         : status == .finished ? 0 : remaining)
+        let digits = SegmentTime.width(of: time)
+        return ZStack {
+            GaugeWell()
+            SegmentRing(fraction: fraction,
+                        tone: status == .finished ? .hot : status == .paused || (status == .running && fraction <= 0.15) ? .warm : .normal,
+                        blinkingOut: status == .running && !blinkOn)
+            SegmentTime(text: time, colonLit: true, color: Color(hex: 0xE8F1FB))
+                .fixedSize()
+                .scaleEffect(min(0.72, 82 / digits))
+                .opacity(status == .idle ? 0.45 : 1)
+        }
+        .frame(width: 148, height: 148)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Timer \(time)")
     }
 }
 

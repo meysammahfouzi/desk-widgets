@@ -63,7 +63,10 @@ struct BarHoverLayout: Equatable {
     /// Everything that is drawn.
     var parts: [CGRect] { [bar] + (time.map { [$0] } ?? []) + buttons }
 
-    init(status: TimerState.Status, scale: CGFloat, barWidth: CGFloat, above: Bool, timeOnRight: Bool) {
+    /// `round` is for the circle form, `barWidth` then being its diameter: no time beside it,
+    /// and buttons centred under it unless that would leave the screen (`timeOnRight` at the left edge).
+    init(status: TimerState.Status, scale: CGFloat, barWidth: CGFloat, above: Bool, timeOnRight: Bool,
+         round: Bool = false, atRightEdge: Bool = false) {
         self.status = status
         self.scale = scale
         self.above = above
@@ -71,23 +74,26 @@ struct BarHoverLayout: Equatable {
         // Text and buttons stop shrinking with the widget, so they stay readable on a small one.
         let font = min(44, max(14, 11 / scale))
         let row = min(64, max(26, 18 / scale))
-        let barHeight = CompactLayout.size(for: .timer).height
+        let barHeight = CompactLayout.size(for: .timer, round: round).height
         let count = TimerBarAction.actions(for: status).count
         let stack = CGFloat(count) * row + CGFloat(count - 1) * Self.spacing
-        let timeWidth: CGFloat = status == .idle ? 0 : (min(font, 28) * 4.2).rounded(.up)
+        let timeWidth: CGFloat = status == .idle || round ? 0 : (min(font, 28) * 4.2).rounded(.up)
         let side = timeWidth > 0 ? timeWidth + Self.gap : 0
-        let barX = timeOnRight ? 0 : side
+        // The circle is narrower than its buttons' text needs.
+        let buttonWidth = round ? max(barWidth, (font * 6.5).rounded()) : barWidth
+        let overhang = buttonWidth - barWidth
+        let barX = round ? (timeOnRight ? 0 : atRightEdge ? overhang : overhang / 2) : timeOnRight ? 0 : side
         let barY = above ? stack + Self.gap : 0
         let buttonsY = above ? 0 : barHeight + Self.gap
 
         fontSize = font
-        size = CGSize(width: barWidth + side, height: barHeight + Self.gap + stack)
+        size = CGSize(width: buttonWidth + side, height: barHeight + Self.gap + stack)
         bar = CGRect(x: barX, y: barY, width: barWidth, height: barHeight)
         time = timeWidth > 0
             ? CGRect(x: timeOnRight ? barWidth + Self.gap : 0, y: barY, width: timeWidth, height: barHeight)
             : nil
         buttons = (0..<count).map {
-            CGRect(x: barX, y: buttonsY + CGFloat($0) * (row + Self.spacing), width: barWidth, height: row)
+            CGRect(x: round ? 0 : barX, y: buttonsY + CGFloat($0) * (row + Self.spacing), width: buttonWidth, height: row)
         }
     }
 }

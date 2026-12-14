@@ -30,6 +30,11 @@ struct HoverControls: View {
                              label: "Minimize to the dial") { deck.minimizeClock(dial: true) }
                 CircleButton(symbolName: "textformat.123", size: size, fill: ink.strong.opacity(0.18),
                              symbol: ink.strong, label: "Minimize to digits") { deck.minimizeClock(dial: false) }
+            } else if module == .timer {
+                CircleButton(symbolName: "timer", size: size, fill: ink.strong.opacity(0.18), symbol: ink.strong,
+                             label: "Minimize to a circle") { deck.minimizeTimer(round: true) }
+                CircleButton(symbolName: "capsule", size: size, fill: ink.strong.opacity(0.18), symbol: ink.strong,
+                             label: "Minimize to a bar") { deck.minimizeTimer(round: false) }
             } else {
                 CircleButton(symbolName: "minus", size: size, fill: ink.strong.opacity(0.18), symbol: ink.strong,
                              label: "Minimize \(module.title)") { deck.setCompact(module, true) }
@@ -106,7 +111,7 @@ struct CompactHoverControls: View {
     @Environment(\.widgetScale) private var widgetScale
 
     var body: some View {
-        let frames = CompactLayout.buttonFrames(for: module, scale: widgetScale, barWidth: hover.barWidth, dial: hover.dial)
+        let frames = CompactLayout.buttonFrames(for: module, scale: widgetScale, barWidth: hover.barWidth, round: hover.round)
         ZStack(alignment: .topLeading) {
             button(at: frames[0]) {
                 // Opaque, so it reads on top of the digits, the bar or the flag.
@@ -122,8 +127,8 @@ struct CompactHoverControls: View {
             }
             button(at: frames[1]) { CloseButton(module: module, size: frames[1].width) }
         }
-        .frame(width: CompactLayout.size(for: module, barWidth: hover.barWidth, dial: hover.dial).width,
-               height: CompactLayout.size(for: module, barWidth: hover.barWidth, dial: hover.dial).height, alignment: .topLeading)
+        .frame(width: CompactLayout.size(for: module, barWidth: hover.barWidth, round: hover.round).width,
+               height: CompactLayout.size(for: module, barWidth: hover.barWidth, round: hover.round).height, alignment: .topLeading)
         .opacity(hover.isHovering ? 1 : 0)
         .allowsHitTesting(hover.isHovering)
         .animation(.easeOut(duration: 0.15), value: hover.isHovering)
