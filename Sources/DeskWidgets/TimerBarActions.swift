@@ -58,12 +58,36 @@ struct BarHoverLayout: Equatable {
     let time: CGRect?
     let buttons: [CGRect]
     let fontSize: CGFloat
+    /// The small Clock's date panel; nil for the Timer.
+    var date: CGRect? = nil
 
     static let gap: CGFloat = 4
     static let spacing: CGFloat = 3
 
     /// Everything that is drawn.
-    var parts: [CGRect] { [bar] + (time.map { [$0] } ?? []) + buttons }
+    var parts: [CGRect] { [bar] + (time.map { [$0] } ?? []) + (date.map { [$0] } ?? []) + buttons }
+
+    /// The small Clock with today's date under it, or over it. `clearance` is room to leave between
+    /// them for a Timer bar docked on that side.
+    init(dateFor clock: CGSize, scale: CGFloat, above: Bool, atLeftEdge: Bool, atRightEdge: Bool,
+         clearance: CGFloat = 0) {
+        status = .idle
+        self.scale = scale
+        self.above = above
+        timeOnRight = atLeftEdge
+        let font = min(44, max(14, 11 / scale))
+        let width = max(clock.width, (font * 7.5).rounded())
+        let height = (font * 2.6 + 10).rounded()
+        let overhang = width - clock.width
+        let apart = Self.gap + clearance
+        fontSize = font
+        size = CGSize(width: width, height: clock.height + apart + height)
+        bar = CGRect(x: atLeftEdge ? 0 : atRightEdge ? overhang : overhang / 2, y: above ? height + apart : 0,
+                     width: clock.width, height: clock.height)
+        time = nil
+        buttons = []
+        date = CGRect(x: 0, y: above ? 0 : clock.height + apart, width: width, height: height)
+    }
 
     /// `round` is for the circle form, `barWidth` then being its diameter: no time beside it,
     /// and buttons centred under it unless that would leave the screen (`timeOnRight` at the left edge).

@@ -127,6 +127,22 @@ enum ClockFormat {
         return formatter.string(from: date)
     }
 
+    /// "Monday"
+    static func fullWeekday(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_GB")
+        formatter.dateFormat = "EEEE"
+        return formatter.string(from: date)
+    }
+
+    /// "14 December"
+    static func fullDay(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_GB")
+        formatter.dateFormat = "d MMMM"
+        return formatter.string(from: date)
+    }
+
     /// "7 Dec"
     static func dayMonth(_ date: Date) -> String {
         let formatter = DateFormatter()

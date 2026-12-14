@@ -145,7 +145,7 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
         glassView.autoresizingMask = [.width, .height]
         container.addSubview(glassView)
 
-        if module == .timer {
+        if module == .timer || module == .clock {
             hover.onHoverChange = { [weak self] hovering in
                 guard let self else { return }
                 if hovering { self.expand(for: self.status) } else { self.collapse() }
@@ -187,11 +187,15 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
 
     /// Makes room around the small Timer for its time and buttons; the bar stays where it is.
     private func expand(for status: TimerState.Status) {
-        guard isCompact, module == .timer, hover.actions == nil else { return }
+        guard isCompact, module != .ip, hover.actions == nil else { return }
         // Not while something is being dragged across it.
         if isMouseDown() { return }
         let rest = frame
         let s = scale
+        if module == .clock {
+            open(datePanelFor: rest, scale: s)
+            return
+        }
         let round = hover.round
         let barWidth = CompactLayout.size(for: .timer, barWidth: hover.barWidth, round: round).width
         func layout(above: Bool, timeOnRight: Bool) -> BarHoverLayout {
@@ -206,6 +210,33 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
             next = layout(above: rest.minY - (next.size.height * s - rest.height) < visible.minY,
                           timeOnRight: rest.minX - (next.size.width * s - rest.width) / (round ? 2 : 1) < visible.minX)
         }
+        show(next, around: rest, scale: s)
+    }
+
+    /// Makes room for the date under the small Clock, or over it at the bottom of the screen.
+    private func open(datePanelFor rest: NSRect, scale s: CGFloat) {
+        let size = CompactLayout.size(for: .clock, round: hover.round)
+        let visible = (screen ?? NSScreen.main)?.visibleFrame
+        // A docked bar stays where it is, so the date goes past it.
+        let docked = (childWindows ?? []).compactMap { ($0 as? FloatingPanel)?.restFrame }
+        let below = max(0, rest.minY - (docked.map(\.minY).min() ?? rest.minY))
+        let over = max(0, (docked.map(\.maxY).max() ?? rest.maxY) - rest.maxY)
+        func layout(above: Bool, left: Bool = false, right: Bool = false) -> BarHoverLayout {
+            BarHoverLayout(dateFor: size, scale: s, above: above, atLeftEdge: left, atRightEdge: right,
+                           clearance: (above ? over : below) / s)
+        }
+        var next = layout(above: false)
+        if let visible {
+            let above = rest.maxY - next.size.height * s < visible.minY
+            let overhang = (next.size.width - size.width) / 2 * s
+            next = layout(above: above, left: rest.minX - overhang < visible.minX,
+                          right: rest.maxX + overhang > visible.maxX)
+        }
+        show(next, around: rest, scale: s)
+    }
+
+    /// Grows the window to the layout, leaving the widget itself where it is.
+    private func show(_ next: BarHoverLayout, around rest: NSRect, scale s: CGFloat) {
         let bar = barRect(of: next)
         let width = bar.width == 0 ? rest.width : rest.width + ((next.size.width - next.bar.width) * s).rounded()
         hover.actions = next
@@ -213,7 +244,7 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
                         width: width, height: (next.size.height * s).rounded()))
     }
 
-    private func collapse() {
+    func collapse() {
         guard hover.actions != nil else { return }
         let rest = restFrame
         hover.actions = nil
@@ -222,7 +253,10 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
 
     private func move(to newFrame: NSRect) {
         isAdjusting = true
+        // A docked bar is moved along with its parent, and must stay where it is.
+        let docked = (childWindows ?? []).map { ($0, $0.frame.origin) }
         setFrame(newFrame, display: true)
+        docked.forEach { $0.0.setFrameOrigin($0.1) }
         isAdjusting = false
         updateGlassMask()
         invalidateShadow()
@@ -365,9 +399,10 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
         let barWidth: CGFloat?
         let size: NSSize
         if let clock {
-            barWidth = clock.frame.width / clock.scale
+            let width = clock.restFrame.width   // without its date panel
+            barWidth = width / clock.scale
             let height = CompactLayout.size(for: .timer).height * clock.scale
-            size = NSSize(width: clock.frame.width, height: height.rounded())
+            size = NSSize(width: width, height: height.rounded())
         } else {
             guard hover.barWidth != nil else { return }
             barWidth = nil
@@ -418,6 +453,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// One floating window per switched-on module.
     private var panels: [Module: FloatingPanel] = [:]
     private var cancellables = Set<AnyCancellable>()
+
+    func applicationWillTerminate(_ notification: Notification) {
+        // What is shown around a widget on hover is not part of its saved place.
+        panels.values.forEach { $0.collapse() }
+    }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         syncPanels(animate: false)
@@ -503,7 +543,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let visible = (clock.screen ?? NSScreen.main)?.visibleFrame ?? clock.frame
         // Dock the bar itself; whatever is shown around it on hover hangs off it.
         let rest = bar.restFrame
-        let origin = DockLayout.origin(clock: clock.frame, bar: rest.size,
+        let origin = DockLayout.origin(clock: clock.restFrame, bar: rest.size,
                                        gap: WidgetLayout.trayGap * clock.scale, visible: visible)
         bar.setFrameOrigin(NSPoint(x: origin.x - (rest.minX - bar.frame.minX),
                                    y: origin.y - (rest.minY - bar.frame.minY)))

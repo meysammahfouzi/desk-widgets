@@ -349,7 +349,7 @@ struct BarActionTests {
         }
     }
 
-    @Test(arguments: [Module.clock, .ip])
+    @Test(arguments: [Module.ip])
     func otherSmallWidgetsDoNotGrow(module: Module) {
         let panel = FloatingPanel(module: module, scale: 1, compact: true)
         let before = panel.frame
@@ -771,5 +771,74 @@ struct RevealTests {
         #expect(RevealTiming.delay(order: 1, showing: true) < RevealTiming.delay(order: 2, showing: true))
         #expect(RevealTiming.delay(order: 3, showing: true) < 0.2)   // still feels immediate
         #expect(RevealTiming.delay(order: 2, showing: false) == 0)
+    }
+}
+
+/// Pointing at the small Clock opens a panel with today's date.
+@MainActor
+struct ClockDateTests {
+    @Test(arguments: [CGFloat(0.25), 0.4, 1.0, 3.0], [false, true])
+    func thePanelIsReadableAndClearOfTheClock(scale: CGFloat, above: Bool) {
+        for round in [false, true] {
+            let clock = CompactLayout.size(for: .clock, round: round)
+            let layout = BarHoverLayout(dateFor: clock, scale: scale, above: above, atLeftEdge: false,
+                                        atRightEdge: false)
+            let date = layout.date!
+            #expect(layout.buttons.isEmpty && layout.time == nil)
+            #expect(layout.bar.size == clock)
+            #expect(above ? date.maxY <= layout.bar.minY : date.minY >= layout.bar.maxY)
+            #expect(date.width >= layout.fontSize * 7)   // room for "14 September"
+            #expect(date.midX == layout.bar.midX)
+            let whole = CGRect(origin: .zero, size: layout.size)
+            #expect(layout.parts.allSatisfy { whole.contains($0) })
+        }
+    }
+
+    private func clockPanel(round: Bool) -> FloatingPanel {
+        let panel = FloatingPanel(module: .clock, scale: 0.5, compact: true, round: round)
+        panel.isMouseDown = { false }
+        panel.setFrameOrigin(NSPoint(x: 600, y: 500))
+        return panel
+    }
+
+    @Test(arguments: [false, true])
+    func hoveringOpensItAndTheClockStaysPut(round: Bool) {
+        let clock = clockPanel(round: round)
+        let rest = clock.frame
+        clock.hover.isHovering = true
+        #expect(clock.hover.actions?.date != nil)
+        #expect(clock.frame.height > rest.height)
+        #expect(clock.restFrame == rest)
+        clock.hover.isHovering = false
+        #expect(clock.frame == rest)
+    }
+
+    @Test func theFullClockDoesNotGrow() {
+        let clock = FloatingPanel(module: .clock, scale: 0.5, compact: false)
+        clock.isMouseDown = { false }
+        let rest = clock.frame
+        clock.hover.isHovering = true
+        #expect(clock.frame == rest)
+    }
+
+    @Test func aDockedBarStaysPutAndThePanelOpensPastIt() {
+        let clock = clockPanel(round: false)
+        let rest = clock.frame
+        let bar = FloatingPanel(module: .timer, scale: 1, compact: true)
+        bar.fitBar(under: clock)
+        bar.setFrameOrigin(NSPoint(x: rest.minX, y: rest.minY - bar.frame.height - 4))
+        let docked = bar.frame
+        clock.addChildWindow(bar, ordered: .above)
+        defer { clock.removeChildWindow(bar) }
+        clock.hover.isHovering = true
+        #expect(bar.frame == docked)
+        let layout = clock.hover.actions!
+        let dateTop = clock.frame.maxY - layout.date!.minY * layout.scale
+        #expect(dateTop <= docked.minY + 1)   // below the bar, not under it
+        bar.fitBar(under: clock)
+        #expect(bar.frame.size == docked.size)   // the open panel does not widen the bar
+        clock.hover.isHovering = false
+        #expect(bar.frame == docked)
+        #expect(clock.frame == rest)
     }
 }

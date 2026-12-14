@@ -89,7 +89,9 @@ struct ScaledMeter: View {
             VStack(spacing: WidgetLayout.trayGap) {
                 if compact {
                     ZStack(alignment: .topLeading) {
-                        if let layout = window.actions { TimerHoverExtras(layout: layout) }
+                        if let layout = window.actions {
+                            if module == .clock { ClockDatePanel(layout: layout) } else { TimerHoverExtras(layout: layout) }
+                        }
                         CompactView(module: module)
                             .overlay(alignment: .topLeading) { CompactHoverControls(module: module) }
                             .offset(x: window.actions?.bar.minX ?? 0, y: window.actions?.bar.minY ?? 0)
