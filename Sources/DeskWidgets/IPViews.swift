@@ -108,6 +108,8 @@ struct IPFlagWell: View {
             }
         }
         .frame(width: size, height: size)
+        .opacity(ip.isRefreshing ? 0.45 : 1)
+        .animation(.easeInOut(duration: 0.2), value: ip.isRefreshing)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(IPText.summary(lookup: ip.lookup, leak: ip.leak))
     }

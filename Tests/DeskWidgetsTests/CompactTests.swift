@@ -544,3 +544,35 @@ struct TimerButtonTextTests {
         #expect(size * 1.25 <= TimerControlsLayout.buttonHeight)     // and it fits the button
     }
 }
+
+@MainActor
+struct IPRefreshTests {
+    @Test func refreshingDoesNothingWhileTheWidgetIsClosed() {
+        let ip = IPState()
+        ip.refreshByUser()
+        #expect(!ip.isRefreshing)
+        #expect(ip.lookup == .loading)
+    }
+
+    /// The demo address is for screenshots: a refresh must never replace it with the real one.
+    @Test func refreshingTheDemoKeepsItsMadeUpAddress() {
+        setenv("DESKWIDGETS_DEMO_IP", "203.0.113.42,JP,Japan", 1)
+        defer { unsetenv("DESKWIDGETS_DEMO_IP") }
+        let ip = IPState()
+        ip.start()
+        ip.refreshByUser()
+        #expect(!ip.isRefreshing)
+        #expect(ip.lookup == .ok(ip: "203.0.113.42", code: "JP", country: "Japan"))
+        ip.stop()
+    }
+
+    @Test(arguments: [0.25, 0.4, 1.0, 3.0])
+    func theRefreshButtonFitsInTheCircleBesideTheOthers(scale: Double) {
+        let refresh = CompactLayout.refreshButtonFrame(scale: scale)
+        let radius = CompactLayout.cornerRadius(for: .ip)
+        #expect(hypot(refresh.midX - radius, refresh.midY - radius) + refresh.width / 2 <= radius)
+        for other in CompactLayout.buttonFrames(for: .ip, scale: scale) {
+            #expect(!other.intersects(refresh))
+        }
+    }
+}

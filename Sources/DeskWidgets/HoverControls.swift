@@ -21,6 +21,9 @@ struct HoverControls: View {
                 CircleButton(symbolName: "plus", size: size, fill: ink.strong.opacity(0.18), symbol: ink.strong,
                              label: "Add a widget") { AddMenu.show(deck: deck) }
             }
+            if module == .ip {
+                RefreshButton(size: size, fill: ink.strong.opacity(0.18), symbol: ink.strong)
+            }
             if module == .clock {
                 // The Clock has two small forms, so each gets its own button.
                 CircleButton(symbolName: "clock", size: size, fill: ink.strong.opacity(0.18), symbol: ink.strong,
@@ -65,6 +68,20 @@ struct CircleButton: View {
     }
 }
 
+/// Looks the IP address up again.
+struct RefreshButton: View {
+    let size: CGFloat
+    let fill: Color
+    let symbol: Color
+
+    @EnvironmentObject private var ip: IPState
+
+    var body: some View {
+        CircleButton(symbolName: "arrow.clockwise", size: size, fill: fill, symbol: symbol,
+                     label: "Refresh the IP address") { ip.refreshByUser() }
+    }
+}
+
 /// The red cross: closes this widget, or quits if it is the only one.
 struct CloseButton: View {
     let module: Module
@@ -96,6 +113,12 @@ struct CompactHoverControls: View {
                 CircleButton(symbolName: "arrow.up.left.and.arrow.down.right", size: frames[0].width,
                              fill: Color(hex: 0xC3D2E0), symbol: Color(hex: 0x10202F),
                              label: "Expand \(module.title)") { deck.setCompact(module, false) }
+            }
+            if module == .ip {
+                let refresh = CompactLayout.refreshButtonFrame(scale: widgetScale)
+                button(at: refresh) {
+                    RefreshButton(size: refresh.width, fill: Color(hex: 0xC3D2E0), symbol: Color(hex: 0x10202F))
+                }
             }
             button(at: frames[1]) { CloseButton(module: module, size: frames[1].width) }
         }

@@ -22,6 +22,12 @@ enum CompactLayout {
         }
     }
 
+    /// The flag circle's third button, at the top: look the address up again.
+    static func refreshButtonFrame(scale: CGFloat) -> CGRect {
+        let d = HoverControlLayout.diameter(scale: scale)
+        return CGRect(x: size(for: .ip).width / 2 - d / 2, y: 25 - d / 2, width: d, height: d)
+    }
+
     /// Room left around the small flag circle, for its own soft shadow and a smooth edge.
     static let badgeMargin: CGFloat = 4
 
