@@ -209,7 +209,7 @@ struct FlagFillTests {
         let image = host.bitmapImageRepForCachingDisplay(in: host.bounds)!
         host.cacheDisplay(in: host.bounds, to: image)
         let w = Double(image.pixelsWide), h = Double(image.pixelsHigh)
-        for (x, y) in [(0.5, 0.07), (0.5, 0.93), (0.07, 0.5), (0.93, 0.5)] {
+        for (x, y) in [(0.5, 0.15), (0.5, 0.85), (0.15, 0.5), (0.85, 0.5)] {
             let color = image.colorAt(x: Int(w * x), y: Int(h * y))!.usingColorSpace(.sRGB)!
             #expect(min(color.redComponent, color.greenComponent, color.blueComponent) > 0.6,
                     "at \(x), \(y)")
@@ -291,6 +291,7 @@ struct BarActionTests {
         timer.start(minutes: 5)
         let bar = FloatingPanel(module: .timer, scale: scale, compact: true)
         bar.follow(timer)
+        bar.isMouseDown = { false }
         bar.setFrameOrigin(NSPoint(x: 600, y: 500))
         let before = bar.frame
         bar.hover.isHovering = true
@@ -305,10 +306,19 @@ struct BarActionTests {
         timer.cancel()
     }
 
+    @Test func aBarDraggedOverWithTheButtonHeldDoesNotGrow() {
+        let bar = FloatingPanel(module: .timer, scale: 1, compact: true)
+        bar.isMouseDown = { true }
+        let before = bar.frame
+        bar.hover.isHovering = true
+        #expect(bar.frame == before)
+    }
+
     @Test func theRoomFollowsTheTimerWhileThePointerStays() {
         let timer = quietTimer()
         let bar = FloatingPanel(module: .timer, scale: 1, compact: true)
         bar.follow(timer)
+        bar.isMouseDown = { false }
         bar.setFrameOrigin(NSPoint(x: 600, y: 500))
         let before = bar.frame
         bar.hover.isHovering = true
@@ -372,5 +382,33 @@ struct SegmentBarTests {
         #expect(TimerBar.isLit(3, of: 4, status: .paused, blinkOn: off))
         #expect(TimerBar.isLit(0, of: 26, status: .finished, blinkOn: off) == false)
         #expect(TimerBar.isLit(4, of: 4, status: .running, blinkOn: true) == false)
+    }
+}
+
+/// Germany's flag is black at the top, so white at the very rim there is the frame.
+/// The frame is raised: lit from above, so its lower edge is greyer than its upper one.
+@MainActor
+struct FlagFrameTests {
+    @Test(arguments: [96.0, 148.0])
+    func theFlagHasANarrowRaisedFrame(size: Double) {
+        setenv("DESKWIDGETS_DEMO_IP", "203.0.113.42,DE,Germany", 1)
+        defer { unsetenv("DESKWIDGETS_DEMO_IP") }
+        let ip = IPState()
+        ip.start()
+        let host = NSHostingView(rootView: IPFlagWell(size: size)
+            .environmentObject(ip).environmentObject(AppSettings.shared))
+        host.frame = NSRect(x: 0, y: 0, width: size, height: size)
+        host.layoutSubtreeIfNeeded()
+        let image = host.bitmapImageRepForCachingDisplay(in: host.bounds)!
+        host.cacheDisplay(in: host.bounds, to: image)
+        func brightness(_ points: Double) -> Double {
+            let y = Int(Double(image.pixelsHigh) * points / size)
+            let c = image.colorAt(x: image.pixelsWide / 2, y: y)!.usingColorSpace(.sRGB)!
+            return min(c.redComponent, c.greenComponent, c.blueComponent)
+        }
+        #expect(brightness(1.5) > 0.8)   // the frame
+        #expect(brightness(8) < 0.5)     // narrow: the flag starts just inside it
+        let lower = brightness(size - 1.5)
+        #expect(lower > 0.45 && lower < brightness(1.5) - 0.1)
     }
 }

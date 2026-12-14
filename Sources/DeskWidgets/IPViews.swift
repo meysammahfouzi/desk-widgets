@@ -84,8 +84,8 @@ struct IPFlagWell: View {
                     .scaledToFill()
                     .frame(width: size * 1.16, height: size * 1.16)
                     .frame(width: size, height: size)
-                    .clipShape(Circle())
-                Circle().stroke(Color.black.opacity(0.35), lineWidth: 1)
+                    .clipShape(Circle().inset(by: 0.5))   // no fringe outside the frame
+                RaisedFrame(width: max(4, size * 0.04))
             } else {
                 Text("🌐")
                     .font(.system(size: size * 0.49))
@@ -107,6 +107,30 @@ struct IPFlagWell: View {
         .frame(width: size, height: size)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(IPText.summary(lookup: ip.lookup, leak: ip.leak))
+    }
+}
+
+/// A narrow white rim that stands proud of what it surrounds: lit from above,
+/// with a soft shadow falling inside it.
+private struct RaisedFrame: View {
+    let width: CGFloat
+
+    var body: some View {
+        ZStack {
+            // The shadow the rim casts on the flag, deeper under the top edge.
+            Circle()
+                .inset(by: width)
+                .stroke(Color.black.opacity(0.55), lineWidth: width)
+                .blur(radius: width * 0.6)
+                .offset(y: width * 0.35)
+                .clipShape(Circle().inset(by: width))
+            Circle()
+                .strokeBorder(LinearGradient(colors: [.white, Color(hex: 0xD5DCE3), Color(hex: 0x8E99A4)],
+                                             startPoint: .top, endPoint: .bottom),
+                              lineWidth: width)
+            // The crease where the rim meets the flag.
+            Circle().inset(by: width - 0.5).stroke(Color.black.opacity(0.3), lineWidth: 1)
+        }
     }
 }
 

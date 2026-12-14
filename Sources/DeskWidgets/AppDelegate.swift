@@ -60,6 +60,9 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
     /// True while the window moves itself, which must not count as a drag.
     private var isAdjusting = false
 
+    /// Whether the main mouse button is held. Tests replace it, so a click elsewhere can't sway them.
+    var isMouseDown: () -> Bool = { NSEvent.pressedMouseButtons & 1 != 0 }
+
     /// Called when the user drags this window.
     var onUserDrag: (() -> Void)?
 
@@ -167,7 +170,7 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
     private func expand(for status: TimerState.Status) {
         guard isCompact, module == .timer, hover.actions == nil else { return }
         // Not while something is being dragged across it.
-        if NSEvent.pressedMouseButtons & 1 != 0 { return }
+        if isMouseDown() { return }
         let rest = frame
         let s = scale
         let barWidth = CompactLayout.size(for: .timer, barWidth: hover.barWidth).width
