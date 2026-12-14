@@ -120,6 +120,10 @@ enum TimerControlsLayout {
     static let buttonHeight: CGFloat = 32
     static let spacing: CGFloat = 6
     static let height: CGFloat = 148
+    /// Grows on a small widget so it stays about 9 pt on screen, as far as the button's height allows.
+    static func fontSize(scale: CGFloat) -> CGFloat {
+        legibleSize(14, scale: scale, cap: 24)
+    }
     /// Distance from the top of the widget to the first row (14 pt is the widget's padding).
     static let buttonsTop = 14 + (height - 3 * buttonHeight - 2 * spacing) / 2
 }
@@ -167,15 +171,16 @@ struct TimerButton: View {
 
     @EnvironmentObject var settings: AppSettings
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.widgetScale) private var widgetScale
 
     private var ink: Ink { .current(glass: settings.glass, scheme: scheme) }
 
     var body: some View {
         Button(action: action) {
             Text(title)
-                .font(.system(size: 14, weight: .semibold))
+                .font(.system(size: TimerControlsLayout.fontSize(scale: widgetScale), weight: .semibold))
                 .lineLimit(1)
-                .minimumScaleFactor(0.8)
+                .minimumScaleFactor(0.6)   // "10 min" in a half-width button
                 .foregroundColor(prominent ? Color(hex: 0x10202F) : ink.strong)
                 .frame(maxWidth: .infinity)
                 .frame(height: TimerControlsLayout.buttonHeight)

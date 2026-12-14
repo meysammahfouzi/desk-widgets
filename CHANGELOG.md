@@ -4,6 +4,10 @@ Hand-written, grouped under **Feature** / **Bug fix** / **Improvement**. Newest 
 
 ## [Unreleased]
 
+### Bug fix
+
+- The Timer's button text stays readable when the widget is small.
+
 ### Improvement
 
 - CI no longer runs again when a pull request is merged into `main`; it can still be started by hand.

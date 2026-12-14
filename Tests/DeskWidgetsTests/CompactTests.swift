@@ -534,3 +534,13 @@ struct IdleBarHoverTests {
         #expect(closeButtonShows(), "coming back")
     }
 }
+
+struct TimerButtonTextTests {
+    @Test(arguments: [0.4, 0.5, 1.0, 2.0])
+    func theFullTimersButtonTextStaysReadable(scale: Double) {
+        let size = TimerControlsLayout.fontSize(scale: scale)
+        #expect(size * scale >= 9)
+        #expect(size >= 14)                                          // as before at full size
+        #expect(size * 1.25 <= TimerControlsLayout.buttonHeight)     // and it fits the button
+    }
+}
