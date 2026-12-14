@@ -486,3 +486,51 @@ struct FlagSizeTests {
         #expect(panel.frame.width == 338)
     }
 }
+
+/// The idle bar draws once a minute, so whatever is drawn while the window resizes on hover stays.
+@MainActor
+struct IdleBarHoverTests {
+    @Test(arguments: [0.4, 1.0])
+    func theCornerButtonsShowOnlyWhileThePointerIsThere(scale: Double) {
+        let defaults = UserDefaults(suiteName: "IdleBarHoverTests.\(UUID().uuidString)")!
+        let timer = TimerState(defaults: defaults, ring: {})
+        let deck = DeckState(defaults: defaults)
+        deck.setCompact(.timer, true)
+        let panel = FloatingPanel(module: .timer, scale: scale, compact: true)
+        panel.follow(timer)
+        panel.isMouseDown = { false }
+        let host = NSHostingView(rootView: ScaledMeter(module: .timer)
+            .environmentObject(AppSettings.shared).environmentObject(deck)
+            .environmentObject(timer).environmentObject(IPState()).environmentObject(panel.hover))
+        host.sizingOptions = []
+        panel.install(content: host)
+        panel.setFrameOrigin(NSPoint(x: 600, y: 500))
+        panel.alphaValue = 0.01   // on screen, so it draws as it does for real
+        panel.orderFrontRegardless()
+        defer { panel.close() }
+
+        /// How red the middle of the close button is.
+        func closeButtonShows() -> Bool {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.6))
+            let image = host.bitmapImageRepForCachingDisplay(in: host.bounds)!
+            host.cacheDisplay(in: host.bounds, to: image)
+            let layout = panel.hover.actions
+            let frame = CompactLayout.buttonFrames(for: .timer, scale: scale)[1]
+            let width = layout?.size.width ?? CompactLayout.size(for: .timer).width
+            let perPoint = Double(image.pixelsWide) / width
+            // Off centre, to miss the white cross.
+            let x = (layout?.bar.minX ?? 0) + frame.midX - frame.width * 0.3
+            let y = (layout?.bar.minY ?? 0) + frame.midY
+            let color = image.colorAt(x: Int(x * perPoint), y: Int(y * perPoint))!.usingColorSpace(.sRGB)!
+            return color.redComponent > 0.6 && color.greenComponent < 0.45
+        }
+
+        #expect(!closeButtonShows(), "before the pointer arrives")
+        panel.hover.isHovering = true
+        #expect(closeButtonShows(), "with the pointer over it")
+        panel.hover.isHovering = false
+        #expect(!closeButtonShows(), "after the pointer leaves")
+        panel.hover.isHovering = true
+        #expect(closeButtonShows(), "coming back")
+    }
+}

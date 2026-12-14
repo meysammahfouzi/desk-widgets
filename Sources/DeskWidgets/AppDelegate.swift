@@ -6,7 +6,12 @@ import Combine
 /// and how wide the Timer's bar is while docked.
 @MainActor
 final class HoverState: ObservableObject {
-    @Published var isHovering = false
+    @Published var isHovering = false {
+        didSet { onHoverChange?(isHovering) }
+    }
+    /// Told once the new value is in place. (A `$isHovering` subscriber is told before, and resizing
+    /// the window from there redraws the widget with the old value.)
+    var onHoverChange: ((Bool) -> Void)?
     @Published var barWidth: CGFloat?
     /// The minimized Clock shows its analog face.
     @Published var dial = false
@@ -67,8 +72,6 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
     /// Where the picked size of the form now showing is saved.
     var sizeKey: String { "scale.\(module.rawValue)" + (usesSmallScale ? ".compact" : "") }
 
-    private var hoverSink: AnyCancellable?
-    private var statusSink: AnyCancellable?
     private var status = TimerState.Status.idle
     /// True while the window moves itself, which must not count as a drag.
     private var isAdjusting = false
@@ -143,7 +146,7 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
         container.addSubview(glassView)
 
         if module == .timer {
-            hoverSink = hover.$isHovering.sink { [weak self] hovering in
+            hover.onHoverChange = { [weak self] hovering in
                 guard let self else { return }
                 if hovering { self.expand(for: self.status) } else { self.collapse() }
             }
@@ -153,7 +156,7 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
     /// The buttons depend on the Timer's state, so the window keeps up with it.
     func follow(_ timer: TimerState) {
         status = timer.status
-        statusSink = timer.$status.sink { [weak self] status in
+        timer.onStatusChange = { [weak self] status in
             guard let self else { return }
             self.status = status
             guard self.hover.actions != nil else { return }

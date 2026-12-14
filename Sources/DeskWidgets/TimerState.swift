@@ -8,7 +8,11 @@ import UserNotifications
 final class TimerState: ObservableObject {
     enum Status { case idle, running, paused, finished }
 
-    @Published private(set) var status: Status = .idle
+    @Published private(set) var status: Status = .idle {
+        didSet { onStatusChange?(status) }
+    }
+    /// Told once the new status is in place, for the window that sizes itself by it.
+    var onStatusChange: ((Status) -> Void)?
     /// Length of the current timer, including any minutes added.
     @Published private(set) var total: TimeInterval = 0
     /// When a running timer ends.
