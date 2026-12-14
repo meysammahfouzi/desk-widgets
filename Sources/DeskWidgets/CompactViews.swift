@@ -47,9 +47,11 @@ struct DigitalClock: View {
     }
 }
 
-/// Empty while idle, blue while running (amber near the end or when paused), red and blinking when done.
+/// The ring's pills in a row. Blue while running (amber near the end or when paused),
+/// red and blinking when done.
 struct TimerProgressBar: View {
     @EnvironmentObject var timer: TimerState
+    @EnvironmentObject private var window: HoverState
 
     var body: some View {
         let active = timer.status == .running || timer.status == .finished
@@ -57,16 +59,17 @@ struct TimerProgressBar: View {
             let fill = TimerBar.fill(status: timer.status,
                                      remaining: timer.remaining(at: context.date), total: timer.total)
             let blinkOn = Int(context.date.timeIntervalSinceReferenceDate * 2) % 2 == 0
-            GeometryReader { geo in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(Color(hex: 0x242424, opacity: 0.75))
-                    Capsule()
-                        .fill(Color(hex: tone(fill: fill).colors.mid))
-                        .frame(width: fill > 0 ? max(geo.size.height, geo.size.width * fill) : 0)
-                        .opacity(timer.status == .finished && !blinkOn ? 0.3 : 1)
+            let count = TimerBar.segmentCount(width: CompactLayout.size(for: .timer, barWidth: window.barWidth).width)
+            let lit = TimerBar.litCount(status: timer.status, fill: fill, count: count)
+            HStack(spacing: 0) {
+                ForEach(0..<count, id: \.self) { index in
+                    SegmentPill(on: TimerBar.isLit(index, of: lit, status: timer.status, blinkOn: blinkOn),
+                                tone: tone(fill: fill))
+                        .frame(width: 7, height: 18)
+                        .frame(maxWidth: .infinity)
                 }
             }
-            .padding(6)
+            .padding(.horizontal, 8)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Timer \(Int(fill * 100))% elapsed")
         }

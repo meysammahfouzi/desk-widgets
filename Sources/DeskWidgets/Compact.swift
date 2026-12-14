@@ -40,8 +40,32 @@ enum CompactLayout {
     }
 }
 
-/// How full the Timer's bar is: it fills from left to right as the time passes.
+/// How full the Timer's bar is: a row of pills that light from left to right as the time passes.
 enum TimerBar {
+    /// As many pills as fit a bar of this width, up to the ring's 26.
+    static func segmentCount(width: CGFloat) -> Int {
+        min(26, max(1, Int((width - 16) / 10)))
+    }
+
+    /// A started timer has at least one pill lit, the one that blinks.
+    static func litCount(status: TimerState.Status, fill: Double, count: Int) -> Int {
+        switch status {
+        case .idle:     return 0
+        case .finished: return count
+        case .running, .paused: return min(count, max(1, Int((fill * Double(count)).rounded(.up))))
+        }
+    }
+
+    /// While running the newest pill blinks; a finished timer blinks all of them.
+    static func isLit(_ index: Int, of lit: Int, status: TimerState.Status, blinkOn: Bool) -> Bool {
+        guard index < lit else { return false }
+        switch status {
+        case .running:  return blinkOn || index < lit - 1
+        case .finished: return blinkOn
+        default:        return true
+        }
+    }
+
     static func fill(status: TimerState.Status, remaining: TimeInterval, total: TimeInterval) -> Double {
         switch status {
         case .idle:     return 0

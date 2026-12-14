@@ -69,9 +69,8 @@ struct ScaledMeter: View {
 
     private var baseSize: CGSize {
         if compact {
-            var size = CompactLayout.size(for: module, barWidth: window.barWidth, dial: window.dial)
-            if window.actionsShown { size.height += TimerBarAction.gap + TimerBarAction.rowHeight }
-            return size
+            return window.actions?.size
+                ?? CompactLayout.size(for: module, barWidth: window.barWidth, dial: window.dial)
         }
         return CGSize(
             width: WidgetLayout.widget.width,
@@ -89,15 +88,11 @@ struct ScaledMeter: View {
             let scale = max(geo.size.width / baseSize.width, 0.01)
             VStack(spacing: WidgetLayout.trayGap) {
                 if compact {
-                    VStack(spacing: TimerBarAction.gap) {
-                        if window.actionsShown && window.actionsAbove {
-                            TimerBarActionRow(width: baseSize.width)
-                        }
+                    ZStack(alignment: .topLeading) {
+                        if let layout = window.actions { TimerHoverExtras(layout: layout) }
                         CompactView(module: module)
                             .overlay(alignment: .topLeading) { CompactHoverControls(module: module) }
-                        if window.actionsShown && !window.actionsAbove {
-                            TimerBarActionRow(width: baseSize.width)
-                        }
+                            .offset(x: window.actions?.bar.minX ?? 0, y: window.actions?.bar.minY ?? 0)
                     }
                 } else {
                     MeterView(module: module)

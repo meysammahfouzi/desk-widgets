@@ -1,19 +1,15 @@
 import SwiftUI
 
-/// The buttons under the Timer's bar while the mouse is over it.
+/// The buttons under the Timer's bar while the mouse is over it, top to bottom.
 enum TimerBarAction: CaseIterable {
     case start, addMinute, pause, resume, cancel, restart, dismiss
-
-    /// Height of the row and the space above it, in widget points at 100%.
-    static let rowHeight: CGFloat = 34
-    static let gap: CGFloat = 4
 
     static func actions(for status: TimerState.Status) -> [TimerBarAction] {
         switch status {
         case .idle:     return [.start]
-        case .running:  return [.addMinute, .pause, .cancel]
-        case .paused:   return [.resume, .cancel]
-        case .finished: return [.restart, .dismiss]
+        case .running:  return [.cancel, .pause, .addMinute]
+        case .paused:   return [.cancel, .resume]
+        case .finished: return [.dismiss, .restart]
         }
     }
 
@@ -29,48 +25,120 @@ enum TimerBarAction: CaseIterable {
         }
     }
 
-    var symbol: String {
-        switch self {
-        case .start, .resume: return "play.fill"
-        case .addMinute:      return "plus"
-        case .pause:          return "pause.fill"
-        case .cancel:         return "stop.fill"
-        case .restart:        return "arrow.clockwise"
-        case .dismiss:        return "checkmark"
-        }
-    }
-
     @MainActor
-    func label(for timer: TimerState) -> String {
+    func title(for timer: TimerState) -> String {
         switch self {
-        case .start:     return "Start \(timer.lastMinutes) min"
-        case .addMinute: return "Add 1 min"
+        case .start:     return "Start \(timer.lastMinutes) Min"
+        case .addMinute: return "+1 Min"
         case .pause:     return "Pause"
         case .resume:    return "Resume"
-        case .cancel:    return "Cancel"
+        case .cancel:    return "Stop"
         case .restart:   return "Restart"
         case .dismiss:   return "Dismiss"
         }
     }
 }
 
-/// Round icon buttons, so they also fit under a bar as narrow as the Clock.
-struct TimerBarActionRow: View {
-    let width: CGFloat
+/// Where everything goes while the mouse is over the small Timer: the bar, the time left beside it
+/// and the buttons under it. Rects are in widget points with a top-left origin.
+struct BarHoverLayout: Equatable {
+    let status: TimerState.Status
+    /// The scale the window is drawn at.
+    let scale: CGFloat
+    /// The buttons are over the bar, for a bar at the bottom of the screen.
+    let above: Bool
+    /// The time is right of the bar, for a bar at the left edge of the screen.
+    let timeOnRight: Bool
+
+    let size: CGSize
+    let bar: CGRect
+    /// nil while idle: there is nothing to count down.
+    let time: CGRect?
+    let buttons: [CGRect]
+    let fontSize: CGFloat
+
+    static let gap: CGFloat = 4
+    static let spacing: CGFloat = 3
+
+    /// Everything that is drawn.
+    var parts: [CGRect] { [bar] + (time.map { [$0] } ?? []) + buttons }
+
+    init(status: TimerState.Status, scale: CGFloat, barWidth: CGFloat, above: Bool, timeOnRight: Bool) {
+        self.status = status
+        self.scale = scale
+        self.above = above
+        self.timeOnRight = timeOnRight
+        // Text and buttons stop shrinking with the widget, so they stay readable on a small one.
+        let font = min(44, max(14, 11 / scale))
+        let row = min(64, max(26, 18 / scale))
+        let barHeight = CompactLayout.size(for: .timer).height
+        let count = TimerBarAction.actions(for: status).count
+        let stack = CGFloat(count) * row + CGFloat(count - 1) * Self.spacing
+        let timeWidth: CGFloat = status == .idle ? 0 : (min(font, 28) * 4.2).rounded(.up)
+        let side = timeWidth > 0 ? timeWidth + Self.gap : 0
+        let barX = timeOnRight ? 0 : side
+        let barY = above ? stack + Self.gap : 0
+        let buttonsY = above ? 0 : barHeight + Self.gap
+
+        fontSize = font
+        size = CGSize(width: barWidth + side, height: barHeight + Self.gap + stack)
+        bar = CGRect(x: barX, y: barY, width: barWidth, height: barHeight)
+        time = timeWidth > 0
+            ? CGRect(x: timeOnRight ? barWidth + Self.gap : 0, y: barY, width: timeWidth, height: barHeight)
+            : nil
+        buttons = (0..<count).map {
+            CGRect(x: barX, y: buttonsY + CGFloat($0) * (row + Self.spacing), width: barWidth, height: row)
+        }
+    }
+}
+
+/// The time left and the text buttons around the bar.
+struct TimerHoverExtras: View {
+    let layout: BarHoverLayout
 
     @EnvironmentObject private var timer: TimerState
-    @Environment(\.widgetScale) private var widgetScale
+    @EnvironmentObject private var settings: AppSettings
+    @Environment(\.colorScheme) private var scheme
+
+    private var ink: Ink { .current(glass: settings.glass, scheme: scheme) }
 
     var body: some View {
-        let size = HoverControlLayout.diameter(scale: widgetScale)
-        HStack(spacing: HoverControlLayout.spacing) {
-            ForEach(TimerBarAction.actions(for: timer.status), id: \.self) { action in
-                CircleButton(symbolName: action.symbol, size: size,
-                             fill: Color(hex: 0xC3D2E0), symbol: Color(hex: 0x10202F),
-                             label: action.label(for: timer)) { action.perform(on: timer) }
+        ZStack(alignment: .topLeading) {
+            Color.clear.frame(width: layout.size.width, height: layout.size.height)
+            if let rect = layout.time {
+                TimelineView(.periodic(from: .now, by: 0.5)) { context in
+                    Text(ClockFormat.countdown(timer.remaining(at: context.date)))
+                        .font(.system(size: min(layout.fontSize, 28), weight: .bold))
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                        .foregroundColor(ink.strong)
+                }
+                .placed(in: rect)
+            }
+            ForEach(Array(zip(TimerBarAction.actions(for: layout.status), layout.buttons)), id: \.0) { action, rect in
+                Button { action.perform(on: timer) } label: {
+                    Text(action.title(for: timer))
+                        .font(.system(size: layout.fontSize, weight: .semibold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                        .foregroundColor(ink.strong)
+                        .padding(.horizontal, 4)
+                        .frame(width: rect.width, height: rect.height)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .placed(in: rect)
             }
         }
-        .frame(width: width, height: TimerBarAction.rowHeight)
-        .background(PanelBackground(cornerRadius: TimerBarAction.rowHeight / 2))
+    }
+}
+
+private extension View {
+    /// Puts the view on its own panel at a rect of the layout.
+    func placed(in rect: CGRect) -> some View {
+        frame(width: rect.width, height: rect.height)
+            .background(PanelBackground(cornerRadius: min(12, rect.height / 2)))
+            .offset(x: rect.minX, y: rect.minY)
     }
 }

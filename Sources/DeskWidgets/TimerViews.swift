@@ -47,11 +47,7 @@ struct TimerRing: View {
         }
     }
 
-    private var centerText: String {
-        let seconds = Int(remaining.rounded(.up))
-        let h = seconds / 3600, m = (seconds % 3600) / 60, s = seconds % 60
-        return h > 0 ? String(format: "%d:%02d:%02d", h, m, s) : String(format: "%d:%02d", m, s)
-    }
+    private var centerText: String { ClockFormat.countdown(remaining) }
 
     private var label: String {
         switch status {

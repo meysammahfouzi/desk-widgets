@@ -6,12 +6,12 @@ Hand-written, grouped under **Feature** / **Bug fix** / **Improvement**. Newest 
 
 ### Improvement
 
-- A finished Timer now chimes every 2 seconds for up to a minute, until you dismiss it, run it again or close it. Pointing at the minimized bar shows buttons under it for the state it is in: start (your last length), add a minute, pause, resume, cancel, restart or dismiss.
+- A finished Timer now chimes every 2 seconds for up to a minute, until you dismiss it, run it again or close it. Pointing at the minimized bar shows the time left beside it and text buttons under it for the state it is in: Start (your last length), Stop, Pause, +1 Min, Resume, Dismiss or Restart.
 - The IP widget's flag now fills its whole circle instead of sitting small in the middle.
 
 ### Feature
 
-- Each widget can be minimized with the **−** button that appears when you point at it, and expanded again the same way (#23). The Clock becomes either a small digital clock with old-style seven-segment digits and a blinking colon, or just its analog dial (a button for each), the Timer a narrow bar that fills as time passes, and IP the flag filling a circle (a WebRTC leak keeps its red ring and badge). The bar docks under the Clock, takes its width and moves with it; drag it away to place it on its own. The choice is remembered between launches.
+- Each widget can be minimized with the **−** button that appears when you point at it, and expanded again the same way (#23). The Clock becomes either a small digital clock with old-style seven-segment digits and a blinking colon, or just its analog dial (a button for each), the Timer a narrow row of the ring's pills that lights up as time passes, the newest one blinking, and IP the flag filling a circle (a WebRTC leak keeps its red ring and badge). The bar docks under the Clock, takes its width and moves with it; drag it away to place it on its own. The choice is remembered between launches.
 
 ## 1.4.0 - 2026-12-10
 

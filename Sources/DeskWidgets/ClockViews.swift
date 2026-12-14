@@ -135,6 +135,13 @@ enum ClockFormat {
         return formatter.string(from: date)
     }
 
+    /// Time left on a timer: "2:03", or "1:00:00" from an hour up.
+    static func countdown(_ remaining: TimeInterval) -> String {
+        let seconds = Int(remaining.rounded(.up))
+        let h = seconds / 3600, m = (seconds % 3600) / 60, s = seconds % 60
+        return h > 0 ? String(format: "%d:%02d:%02d", h, m, s) : String(format: "%d:%02d", m, s)
+    }
+
     /// "Europe/Berlin" becomes "Berlin"; "UTC" stays "UTC".
     static func city(_ zone: TimeZone) -> String {
         let last = zone.identifier.split(separator: "/").last.map(String.init) ?? zone.identifier

@@ -262,9 +262,9 @@ struct DialClockTests {
 struct BarActionTests {
     @Test func eachStateOffersItsOwnButtons() {
         #expect(TimerBarAction.actions(for: .idle) == [.start])
-        #expect(TimerBarAction.actions(for: .running) == [.addMinute, .pause, .cancel])
-        #expect(TimerBarAction.actions(for: .paused) == [.resume, .cancel])
-        #expect(TimerBarAction.actions(for: .finished) == [.restart, .dismiss])
+        #expect(TimerBarAction.actions(for: .running) == [.cancel, .pause, .addMinute])
+        #expect(TimerBarAction.actions(for: .paused) == [.cancel, .resume])
+        #expect(TimerBarAction.actions(for: .finished) == [.dismiss, .restart])
     }
 
     @Test func startUsesTheLastLength() {
@@ -274,24 +274,71 @@ struct BarActionTests {
         timer.start(minutes: 25)
         timer.cancel()
         #expect(TimerState(defaults: defaults).lastMinutes == 25)
+        #expect(TimerBarAction.start.title(for: timer) == "Start 25 Min")
         TimerBarAction.start.perform(on: timer)
         #expect(timer.status == .running)
         #expect(timer.total == 25 * 60)
         timer.cancel()
     }
 
+    func quietTimer() -> TimerState {
+        TimerState(defaults: UserDefaults(suiteName: "BarActionTests.\(UUID().uuidString)")!, ring: {})
+    }
+
     @Test(arguments: [CGFloat(0.4), 1.0])
-    func pointingAtTheBarMakesRoomUnderItAndLeavingTakesItBack(scale: CGFloat) {
+    func pointingAtTheBarShowsTimeAndButtonsWithoutMovingIt(scale: CGFloat) {
+        let timer = quietTimer()
+        timer.start(minutes: 5)
         let bar = FloatingPanel(module: .timer, scale: scale, compact: true)
-        bar.setFrameOrigin(NSPoint(x: 400, y: 400))
+        bar.follow(timer)
+        bar.setFrameOrigin(NSPoint(x: 600, y: 500))
         let before = bar.frame
         bar.hover.isHovering = true
         #expect(bar.frame.height > before.height)
+        #expect(bar.frame.width > before.width)   // the time, on the left
+        #expect(bar.frame.maxX == before.maxX)
         #expect(bar.frame.maxY == before.maxY)
-        #expect(bar.frame.width == before.width)
+        #expect(bar.restFrame == before)
         #expect(abs(bar.scale - scale) < 0.01)
         bar.hover.isHovering = false
         #expect(bar.frame == before)
+        timer.cancel()
+    }
+
+    @Test func theRoomFollowsTheTimerWhileThePointerStays() {
+        let timer = quietTimer()
+        let bar = FloatingPanel(module: .timer, scale: 1, compact: true)
+        bar.follow(timer)
+        bar.setFrameOrigin(NSPoint(x: 600, y: 500))
+        let before = bar.frame
+        bar.hover.isHovering = true
+        let idle = bar.frame
+        #expect(idle.width == before.width)   // nothing to count down
+        timer.start(minutes: 5)
+        #expect(bar.hover.actions?.status == .running)
+        #expect(bar.frame.height > idle.height)
+        #expect(bar.frame.width > idle.width)
+        timer.cancel()
+        #expect(bar.hover.actions?.status == .idle)
+        #expect(bar.restFrame == before)
+    }
+
+    @Test(arguments: [CGFloat(0.25), 0.4, 1.0, 3.0], [CGFloat(120), 338])
+    func theHoverLayoutStaysReadableAndDoesNotOverlap(scale: CGFloat, width: CGFloat) {
+        for status in [TimerState.Status.idle, .running, .paused, .finished] {
+            for (above, right) in [(false, false), (true, true)] {
+                let layout = BarHoverLayout(status: status, scale: scale, barWidth: width,
+                                            above: above, timeOnRight: right)
+                #expect(layout.buttons.count == TimerBarAction.actions(for: status).count)
+                #expect(layout.fontSize * scale >= min(11, 44 * scale))
+                let parts = layout.parts
+                let whole = CGRect(origin: .zero, size: layout.size)
+                #expect(parts.allSatisfy { whole.contains($0) })
+                for (i, part) in parts.enumerated() {
+                    #expect(parts.dropFirst(i + 1).allSatisfy { !$0.intersects(part) })
+                }
+            }
+        }
     }
 
     @Test(arguments: [Module.clock, .ip])
@@ -300,5 +347,30 @@ struct BarActionTests {
         let before = panel.frame
         panel.hover.isHovering = true
         #expect(panel.frame == before)
+    }
+}
+
+struct SegmentBarTests {
+    @Test func theBarHasAsManyPillsAsFit() {
+        #expect(TimerBar.segmentCount(width: 338) == 26)
+        #expect(TimerBar.segmentCount(width: 188) < 26)
+        #expect(TimerBar.segmentCount(width: 120) >= 8)
+    }
+
+    @Test func aRunningTimerAlwaysHasAPillToBlink() {
+        #expect(TimerBar.litCount(status: .running, fill: 0, count: 26) == 1)
+        #expect(TimerBar.litCount(status: .running, fill: 0.5, count: 26) == 13)
+        #expect(TimerBar.litCount(status: .paused, fill: 0.5, count: 26) == 13)
+        #expect(TimerBar.litCount(status: .idle, fill: 0, count: 26) == 0)
+        #expect(TimerBar.litCount(status: .finished, fill: 1, count: 26) == 26)
+    }
+
+    @Test func onlyTheNewestPillBlinksWhileRunningAndAllOfThemWhenDone() {
+        let off = false
+        #expect(TimerBar.isLit(3, of: 4, status: .running, blinkOn: off) == false)
+        #expect(TimerBar.isLit(2, of: 4, status: .running, blinkOn: off))
+        #expect(TimerBar.isLit(3, of: 4, status: .paused, blinkOn: off))
+        #expect(TimerBar.isLit(0, of: 26, status: .finished, blinkOn: off) == false)
+        #expect(TimerBar.isLit(4, of: 4, status: .running, blinkOn: true) == false)
     }
 }
