@@ -763,3 +763,13 @@ struct RoundTimerButtonTests {
         #expect(hypot(expand.midX - pill.x, expand.midY - pill.y) > expand.width / 2)
     }
 }
+
+@MainActor
+struct RevealTests {
+    @Test func itemsStartOneAfterAnotherAndLeaveTogether() {
+        #expect(RevealTiming.delay(order: 0, showing: true) == 0)
+        #expect(RevealTiming.delay(order: 1, showing: true) < RevealTiming.delay(order: 2, showing: true))
+        #expect(RevealTiming.delay(order: 3, showing: true) < 0.2)   // still feels immediate
+        #expect(RevealTiming.delay(order: 2, showing: false) == 0)
+    }
+}

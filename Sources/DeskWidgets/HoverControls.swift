@@ -20,32 +20,38 @@ struct HoverControls: View {
             if !deck.closedModules.isEmpty {
                 CircleButton(symbolName: "plus", size: size, fill: ink.strong.opacity(0.18), symbol: ink.strong,
                              label: "Add a widget") { AddMenu.show(deck: deck) }
+                    .reveal(hover.isHovering, order: module == .ip ? 2 : 3)
             }
             if module == .ip {
                 RefreshButton(size: size, fill: ink.strong.opacity(0.18), symbol: ink.strong)
+                    .reveal(hover.isHovering, order: 1)
             }
             if module == .clock {
                 // The Clock has two small forms, so each gets its own button.
                 CircleButton(symbolName: "clock", size: size, fill: ink.strong.opacity(0.18), symbol: ink.strong,
                              label: "Minimize to the dial") { deck.minimizeClock(dial: true) }
+                    .reveal(hover.isHovering, order: 2)
                 CircleButton(symbolName: "textformat.123", size: size, fill: ink.strong.opacity(0.18),
                              symbol: ink.strong, label: "Minimize to digits") { deck.minimizeClock(dial: false) }
+                    .reveal(hover.isHovering, order: 1)
             } else if module == .timer {
                 CircleButton(symbolName: "timer", size: size, fill: ink.strong.opacity(0.18), symbol: ink.strong,
                              label: "Minimize to a circle") { deck.minimizeTimer(round: true) }
+                    .reveal(hover.isHovering, order: 2)
                 CircleButton(symbolName: "capsule", size: size, fill: ink.strong.opacity(0.18), symbol: ink.strong,
                              label: "Minimize to a bar") { deck.minimizeTimer(round: false) }
+                    .reveal(hover.isHovering, order: 1)
             } else {
                 CircleButton(symbolName: "minus", size: size, fill: ink.strong.opacity(0.18), symbol: ink.strong,
                              label: "Minimize \(module.title)") { deck.setCompact(module, true) }
+                    .reveal(hover.isHovering, order: 1)
             }
             CloseButton(module: module, size: size)
+                .reveal(hover.isHovering)
         }
         .padding(.top, HoverControlLayout.topInset)
         .padding(.trailing, HoverControlLayout.trailingInset)
-        .opacity(hover.isHovering ? 1 : 0)
         .allowsHitTesting(hover.isHovering)
-        .animation(.easeOut(duration: 0.15), value: hover.isHovering)
     }
 }
 
@@ -118,20 +124,20 @@ struct CompactHoverControls: View {
                 CircleButton(symbolName: "arrow.up.left.and.arrow.down.right", size: frames[0].width,
                              fill: Color(hex: 0xC3D2E0), symbol: Color(hex: 0x10202F),
                              label: "Expand \(module.title)") { deck.setCompact(module, false) }
+                    .reveal(hover.isHovering)
             }
             if module == .ip {
                 let refresh = CompactLayout.refreshButtonFrame(scale: widgetScale)
                 button(at: refresh) {
                     RefreshButton(size: refresh.width, fill: Color(hex: 0xC3D2E0), symbol: Color(hex: 0x10202F))
+                        .reveal(hover.isHovering, order: 2, from: CGSize(width: 0, height: -8))
                 }
             }
-            button(at: frames[1]) { CloseButton(module: module, size: frames[1].width) }
+            button(at: frames[1]) { CloseButton(module: module, size: frames[1].width).reveal(hover.isHovering, order: 1) }
         }
         .frame(width: CompactLayout.size(for: module, barWidth: hover.barWidth, round: hover.round).width,
                height: CompactLayout.size(for: module, barWidth: hover.barWidth, round: hover.round).height, alignment: .topLeading)
-        .opacity(hover.isHovering ? 1 : 0)
         .allowsHitTesting(hover.isHovering)
-        .animation(.easeOut(duration: 0.15), value: hover.isHovering)
     }
 
     private func button<Content: View>(at frame: CGRect, @ViewBuilder _ content: () -> Content) -> some View {

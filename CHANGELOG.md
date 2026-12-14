@@ -10,6 +10,7 @@ Hand-written, grouped under **Feature** / **Bug fix** / **Improvement**. Newest 
 
 ### Improvement
 
+- Buttons and timer controls now pop in one after another when you point at a widget, and a widget fades in when it changes between full and minimized. With Reduce Motion on, they only fade.
 - CI no longer runs again when a pull request is merged into `main`; it can still be started by hand.
 - A finished Timer now chimes every 2 seconds for up to a minute, until you dismiss it, run it again or close it. Pointing at the minimized bar shows the time left beside it and text buttons under it for the state it is in: Start 5, 10 or 15 Min, Stop, Pause, +1 Min, Resume, Dismiss or Restart.
 - The IP widget's flag now fills its whole circle, inside a narrow raised white frame, instead of sitting small in the middle.

@@ -123,8 +123,10 @@ struct TimerHoverExtras: View {
                         .foregroundColor(ink.strong)
                 }
                 .placed(in: rect)
+                .reveal(true, from: CGSize(width: layout.timeOnRight ? -12 : 12, height: 0))
             }
-            ForEach(Array(zip(TimerBarAction.actions(for: layout.status), layout.buttons)), id: \.0) { action, rect in
+            ForEach(Array(zip(TimerBarAction.actions(for: layout.status), layout.buttons).enumerated()), id: \.element.0) { index, item in
+                let (action, rect) = item
                 Button { action.perform(on: timer) } label: {
                     Text(action.title(for: timer))
                         .font(.system(size: layout.fontSize, weight: .semibold))
@@ -137,6 +139,9 @@ struct TimerHoverExtras: View {
                 }
                 .buttonStyle(.plain)
                 .placed(in: rect)
+                // Out from the bar, the nearest first.
+                .reveal(true, order: layout.above ? layout.buttons.count - 1 - index : index,
+                        from: CGSize(width: 0, height: layout.above ? 14 : -14))
             }
         }
     }

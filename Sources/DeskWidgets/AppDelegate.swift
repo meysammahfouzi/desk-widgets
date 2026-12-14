@@ -343,9 +343,18 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
             newFrame.origin.x = max(visible.minX, min(newFrame.minX, visible.maxX - size.width))
             newFrame.origin.y = max(visible.minY, newFrame.minY)
         }
+        let appears = isVisible && alphaValue == 1
+        if appears { alphaValue = 0 }
         setFrame(newFrame, display: true)
         updateGlassMask()
         invalidateShadow()
+        if appears {
+            // The new form fades in rather than jumping into place.
+            NSAnimationContext.runAnimationGroup { context in
+                context.duration = 0.25
+                animator().alphaValue = 1
+            }
+        }
         // A window that shrank away from the pointer gets no "mouse exited".
         hover.isHovering = newFrame.contains(NSEvent.mouseLocation)
     }
