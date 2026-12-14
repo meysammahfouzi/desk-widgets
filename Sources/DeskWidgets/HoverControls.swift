@@ -18,13 +18,12 @@ struct HoverControls: View {
         let size = HoverControlLayout.diameter(scale: widgetScale)
         HStack(spacing: HoverControlLayout.spacing) {
             if !deck.closedModules.isEmpty {
-                circleButton("plus", size: size, fill: ink.strong.opacity(0.18), symbol: ink.strong,
+                CircleButton(symbolName: "plus", size: size, fill: ink.strong.opacity(0.18), symbol: ink.strong,
                              label: "Add a widget") { AddMenu.show(deck: deck) }
             }
-            circleButton("xmark", size: size, fill: Color(hex: LoadTone.hot.colors.bottom), symbol: .white,
-                         label: deck.enabled.count > 1 ? "Close \(module.title)" : "Quit Desk Widgets") {
-                deck.close(module) { NSApp.terminate(nil) }
-            }
+            CircleButton(symbolName: "minus", size: size, fill: ink.strong.opacity(0.18), symbol: ink.strong,
+                         label: "Minimize \(module.title)") { deck.setCompact(module, true) }
+            CloseButton(module: module, size: size)
         }
         .padding(.top, HoverControlLayout.topInset)
         .padding(.trailing, HoverControlLayout.trailingInset)
@@ -32,11 +31,20 @@ struct HoverControls: View {
         .allowsHitTesting(hover.isHovering)
         .animation(.easeOut(duration: 0.15), value: hover.isHovering)
     }
+}
 
-    private func circleButton(_ name: String, size: CGFloat, fill: Color, symbol: Color,
-                              label: String, action: @escaping () -> Void) -> some View {
+/// A round button with a symbol on it.
+struct CircleButton: View {
+    let symbolName: String
+    let size: CGFloat
+    let fill: Color
+    let symbol: Color
+    let label: String
+    let action: () -> Void
+
+    var body: some View {
         Button(action: action) {
-            Image(systemName: name)
+            Image(systemName: symbolName)
                 .font(.system(size: size * 0.55, weight: .heavy))
                 .foregroundColor(symbol)
                 .frame(width: size, height: size)
@@ -46,6 +54,52 @@ struct HoverControls: View {
         .buttonStyle(.plain)
         .help(label)
         .accessibilityLabel(label)
+    }
+}
+
+/// The red cross: closes this widget, or quits if it is the only one.
+struct CloseButton: View {
+    let module: Module
+    let size: CGFloat
+
+    @EnvironmentObject private var deck: DeckState
+
+    var body: some View {
+        CircleButton(symbolName: "xmark", size: size, fill: Color(hex: LoadTone.hot.colors.bottom), symbol: .white,
+                     label: deck.enabled.count > 1 ? "Close \(module.title)" : "Quit Desk Widgets") {
+            deck.close(module) { NSApp.terminate(nil) }
+        }
+    }
+}
+
+/// The two buttons on a small widget: back to full size, and close.
+struct CompactHoverControls: View {
+    let module: Module
+
+    @EnvironmentObject private var deck: DeckState
+    @EnvironmentObject private var hover: HoverState
+    @Environment(\.widgetScale) private var widgetScale
+
+    var body: some View {
+        let frames = CompactLayout.buttonFrames(for: module, scale: widgetScale)
+        ZStack(alignment: .topLeading) {
+            button(at: frames[0]) {
+                // Opaque, so it reads on top of the digits, the bar or the flag.
+                CircleButton(symbolName: "arrow.up.left.and.arrow.down.right", size: frames[0].width,
+                             fill: Color(hex: 0xC3D2E0), symbol: Color(hex: 0x10202F),
+                             label: "Expand \(module.title)") { deck.setCompact(module, false) }
+            }
+            button(at: frames[1]) { CloseButton(module: module, size: frames[1].width) }
+        }
+        .frame(width: CompactLayout.size(for: module).width,
+               height: CompactLayout.size(for: module).height, alignment: .topLeading)
+        .opacity(hover.isHovering ? 1 : 0)
+        .allowsHitTesting(hover.isHovering)
+        .animation(.easeOut(duration: 0.15), value: hover.isHovering)
+    }
+
+    private func button<Content: View>(at frame: CGRect, @ViewBuilder _ content: () -> Content) -> some View {
+        content().offset(x: frame.minX, y: frame.minY)
     }
 }
 

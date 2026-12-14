@@ -4,6 +4,10 @@ Hand-written, grouped under **Feature** / **Bug fix** / **Improvement**. Newest 
 
 ## [Unreleased]
 
+### Feature
+
+- Each widget can be minimized with the **−** button that appears when you point at it, and expanded again the same way (#23). The Clock becomes a small digital clock, the Timer a narrow bar that fills as time passes, and IP just the flag in a circle (a WebRTC leak keeps its red ring and badge). The bar docks under the Clock and moves with it; drag it away to place it on its own. The choice is remembered between launches.
+
 ## 1.4.0 - 2026-12-10
 
 ### Feature

@@ -36,14 +36,18 @@ which is a separate app.
   top-right corner (Clock, Timer, IP) and you can drag each one anywhere. Position and size are
   remembered per widget.
 - **Timer alert.** When a timer ends you hear a chime and get a notification (macOS asks for
-  permission the first time). The timer widget shows the countdown at all times.
+  permission the first time). The full timer widget shows the countdown; the compact bar shows progress only.
 - **WebRTC leak check.** Browsers use STUN over UDP for WebRTC, and that traffic can bypass a
   VPN and show your real address. The IP widget sends the same kind of STUN request and compares
   the address it gets with the one websites see. If they differ, the flag gets a red warning
   badge. If the STUN server does not answer, the widget says
   "WebRTC unchecked" and does not warn. This tests how your network routes UDP, not a
   particular browser, and it does not look at local (private) addresses.
-- **Close and open from the widget.** Point at a widget and two small buttons appear in its
+- **Compact forms.** Point at a widget and press **−** to shrink it: the Clock to a small digital
+  clock, the Timer to a narrow bar that fills as time passes (red and blinking when done), IP to
+  the flag in a circle (a leak keeps its red ring and badge). Point at it again to expand or close
+  it. The Timer's bar docks under the Clock and moves with it; drag it away to place it anywhere.
+- **Close and open from the widget.** Point at a widget and small buttons appear in its
   top-right corner: the red cross closes it, and **+** lists the closed widgets so you can bring
   one back where it was. The cross on the only remaining widget quits the app; that widget is
   back the next time you start it. You can also right-click and use **Modules**.
@@ -95,7 +99,9 @@ Sources/DeskWidgets/
   AppDelegate.swift    one floating panel per widget, sizing, glass blur layer, drop-down resizing
   Deck.swift           the list of modules, which are on, drop-down state
   MeterView.swift      widget view, panels, glass styling
-  HoverControls.swift  the close and add buttons shown when you point at a widget
+  HoverControls.swift  the buttons shown when you point at a widget
+  Compact.swift        sizes, bar fill and docking for the small forms
+  CompactViews.swift   digital clock, timer bar and flag circle
   ClockViews.swift     Clock widget (and a time zones panel, not shown yet)
   TimerState.swift     countdown logic, alert sound and notification
   TimerViews.swift     Timer widget: ring, preset and control buttons

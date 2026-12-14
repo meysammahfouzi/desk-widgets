@@ -64,22 +64,34 @@ struct ScaledMeter: View {
     @EnvironmentObject var settings: AppSettings
     @EnvironmentObject var deck: DeckState
 
+    private var compact: Bool { deck.compact.contains(module) }
+
     private var baseSize: CGSize {
-        CGSize(
+        if compact { return CompactLayout.size(for: module) }
+        return CGSize(
             width: WidgetLayout.widget.width,
             height: WidgetLayout.widget.height + WidgetLayout.trayExtra(panels: deck.panelCount(for: module))
         )
     }
+    private var panel: FloatingPanel? {
+        NSApp.windows.compactMap { $0 as? FloatingPanel }.first { $0.module == module }
+    }
+
     private let sizes: [Double] = [0.3, 0.4, 0.5, 0.75, 1.0, 1.25, 1.5, 2.0]
 
     var body: some View {
         GeometryReader { geo in
             let scale = max(geo.size.width / baseSize.width, 0.01)
             VStack(spacing: WidgetLayout.trayGap) {
-                MeterView(module: module)
-                    .frame(width: WidgetLayout.widget.width, height: WidgetLayout.widget.height)
-                    .overlay(alignment: .topTrailing) { HoverControls(module: module) }
-                if deck.isOpen {
+                if compact {
+                    CompactView(module: module)
+                        .overlay(alignment: .topLeading) { CompactHoverControls(module: module) }
+                } else {
+                    MeterView(module: module)
+                        .frame(width: WidgetLayout.widget.width, height: WidgetLayout.widget.height)
+                        .overlay(alignment: .topTrailing) { HoverControls(module: module) }
+                }
+                if deck.panelCount(for: module) > 0 {
                     DrawerView(module: module)
                 }
             }
@@ -94,8 +106,7 @@ struct ScaledMeter: View {
                             Toggle("\(Int(size * 100))%", isOn: Binding(
                                 get: { abs(Double(scale) - size) < 0.02 },
                                 set: { _ in
-                                    NSApp.windows.compactMap { $0 as? FloatingPanel }
-                                        .first { $0.module == module }?.setScale(CGFloat(size))
+                                    panel?.setScale(CGFloat(size))
                                 }
                             ))
                         }
@@ -216,11 +227,17 @@ struct SegmentPill: View {
     }
 }
 
+/// The full widget's soft "squircle" corners; a true circle or capsule for the small shapes.
+private func panelShape(_ cornerRadius: CGFloat) -> RoundedRectangle {
+    RoundedRectangle(cornerRadius: cornerRadius, style: cornerRadius == 24 ? .continuous : .circular)
+}
+
 /// The shiny parts of the glass panel: a soft highlight over the top half,
 /// a faint diagonal streak of light and a little shade along the bottom.
 /// Drawn behind the rings, so it never washes them out.
 struct GlassSheen: View {
-    private let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
+    let cornerRadius: CGFloat
+    private var shape: RoundedRectangle { panelShape(cornerRadius) }
 
     var body: some View {
         ZStack {
@@ -252,7 +269,8 @@ struct GlassSheen: View {
 /// The rounded panel look (solid or glass) shared by the widget and the drop-down panel.
 struct PanelBackground: View {
     @EnvironmentObject var settings: AppSettings
-    private let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
+    var cornerRadius: CGFloat = 24
+    private var shape: RoundedRectangle { panelShape(cornerRadius) }
 
     var body: some View {
         ZStack {
@@ -263,7 +281,7 @@ struct PanelBackground: View {
                 startPoint: .top, endPoint: .bottom
             ))
             if settings.glass {
-                GlassSheen()
+                GlassSheen(cornerRadius: cornerRadius)
             }
             shape.stroke(settings.glass ? Color.clear : Color(hex: 0x2A2A2A), lineWidth: 1)
             if settings.glass {

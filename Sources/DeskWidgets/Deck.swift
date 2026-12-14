@@ -42,6 +42,11 @@ final class DeckState: ObservableObject {
     @Published private(set) var enabled: Set<Module>
     @Published private(set) var isOpen = false
 
+    /// The widgets shown in their small form.
+    @Published private(set) var compact: Set<Module>
+    /// Set when the user drags the Timer's bar away from the Clock.
+    @Published private(set) var barUndocked: Bool
+
     private let defaults: UserDefaults
 
     init(defaults: UserDefaults = .standard) {
@@ -49,6 +54,9 @@ final class DeckState: ObservableObject {
         let saved = (defaults.stringArray(forKey: "modules") ?? [])
             .compactMap(Module.init(rawValue:))
         enabled = saved.isEmpty ? Set(Module.allCases) : Set(saved)
+        compact = Set((defaults.stringArray(forKey: "compactModules") ?? [])
+            .compactMap(Module.init(rawValue:)))
+        barUndocked = defaults.bool(forKey: "barUndocked")
     }
 
     /// The switched-on modules, in a fixed order (top to bottom when first placed).
@@ -58,7 +66,29 @@ final class DeckState: ObservableObject {
     var closedModules: [Module] { Module.allCases.filter { !enabled.contains($0) } }
 
     /// Panels currently shown under a module's widget (0 while the drop-down is closed).
-    func panelCount(for module: Module) -> Int { isOpen ? module.panelCount : 0 }
+    func panelCount(for module: Module) -> Int {
+        isOpen && !compact.contains(module) ? module.panelCount : 0
+    }
+
+    /// Switches a widget between its full and small form. A newly made bar docks to the Clock again.
+    func setCompact(_ module: Module, _ on: Bool) {
+        if on && module == .timer { setBarUndocked(false) }
+        if on { compact.insert(module) } else { compact.remove(module) }
+        defaults.set(Module.allCases.filter { compact.contains($0) }.map(\.rawValue),
+                     forKey: "compactModules")
+    }
+
+    /// Whether the Timer's bar is attached to the Clock's window.
+    var barIsDocked: Bool {
+        compact.contains(.timer) && !barUndocked && enabled.contains(.timer) && enabled.contains(.clock)
+    }
+
+    func undockBar() { setBarUndocked(true) }
+
+    private func setBarUndocked(_ value: Bool) {
+        barUndocked = value
+        defaults.set(value, forKey: "barUndocked")
+    }
 
     func toggleDropDown() { isOpen.toggle() }
 

@@ -9,40 +9,15 @@ struct IPFace: View {
     @Environment(\.widgetScale) private var widgetScale
 
     private var ink: Ink { .current(glass: settings.glass, scheme: scheme) }
-    private var leaking: Bool { if case .leaking = ip.leak { return true } else { return false } }
 
     /// When the widget is small, the flag well shrinks so the text beside it can be bigger and stay readable.
     private var wellSize: CGFloat { widgetScale < 0.6 ? 104 : 148 }
 
     var body: some View {
         HStack(spacing: 14) {
-            flagWell
+            IPFlagWell(size: wellSize)
             details.frame(width: 296 - wellSize, height: 148, alignment: .center)
         }
-    }
-
-    private var flagWell: some View {
-        ZStack {
-            GaugeWell()
-            Circle()
-                .stroke(Color(hex: LoadTone.hot.colors.mid), lineWidth: 5)
-                .opacity(leaking ? 1 : 0)
-            Text(flag)
-                .font(.system(size: wellSize * 0.49))
-                .opacity(isOk ? 1 : 0.45)
-        }
-        .overlay(alignment: .bottomTrailing) {
-            if leaking {
-                Text("⚠️")
-                    .font(.system(size: wellSize * 0.2))
-                    .padding(wellSize * 0.04)
-                    .background(Circle().fill(Color(hex: LoadTone.hot.colors.bottom)))
-                    .offset(x: -2, y: -2)
-            }
-        }
-        .frame(width: wellSize, height: wellSize)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(accessibilityText)
     }
 
     private var details: some View {
@@ -68,42 +43,9 @@ struct IPFace: View {
         }
     }
 
-    private var isOk: Bool { if case .ok = ip.lookup { return true } else { return false } }
-
-    private var flag: String {
-        switch ip.lookup {
-        case .ok(_, let code, _): return Flag.emoji(code)
-        default: return "🌐"
-        }
-    }
-
-    private var headline: String {
-        switch ip.lookup {
-        case .ok(let address, _, _): return address
-        case .loading: return "…"
-        case .offline: return "Offline"
-        case .failed: return "No answer"
-        }
-    }
-
-    private var subline: String {
-        switch ip.lookup {
-        case .ok(_, let code, let country):
-            return country.isEmpty ? code : "\(country) · \(code)"
-        case .loading: return "Looking up"
-        case .offline: return "No network"
-        case .failed: return "Lookup failed"
-        }
-    }
-
-    private var leakText: String {
-        guard isOk else { return "" }
-        switch ip.leak {
-        case .leaking: return "WEBRTC LEAK"
-        case .none: return "No WebRTC leak"
-        case .unknown: return "WebRTC unchecked"
-        }
-    }
+    private var headline: String { IPText.headline(ip.lookup) }
+    private var subline: String { IPText.subline(ip.lookup) }
+    private var leakText: String { IPText.leak(lookup: ip.lookup, leak: ip.leak) }
 
     private var leakColor: Color {
         // The light glass panel lets the desktop through, so use deeper colors there to stay readable.
@@ -114,9 +56,80 @@ struct IPFace: View {
         case .unknown: return lightGlass ? ink.soft : ink.faint
         }
     }
+}
 
-    private var accessibilityText: String {
-        "\(headline), \(subline). \(leakText)"
+/// The flag in its round well. A leak adds a red ring and a warning badge; no answer dims it.
+struct IPFlagWell: View {
+    let size: CGFloat
+    @EnvironmentObject var ip: IPState
+
+    private var leaking: Bool { if case .leaking = ip.leak { return true } else { return false } }
+    private var isOk: Bool { if case .ok = ip.lookup { return true } else { return false } }
+
+    private var flag: String {
+        switch ip.lookup {
+        case .ok(_, let code, _): return Flag.emoji(code)
+        default: return "🌐"
+        }
+    }
+
+    var body: some View {
+        ZStack {
+            GaugeWell()
+            Circle()
+                .stroke(Color(hex: LoadTone.hot.colors.mid), lineWidth: 5)
+                .opacity(leaking ? 1 : 0)
+            Text(flag)
+                .font(.system(size: size * 0.49))
+                .opacity(isOk ? 1 : 0.45)
+        }
+        .overlay(alignment: .bottomTrailing) {
+            if leaking {
+                Text("⚠️")
+                    .font(.system(size: size * 0.2))
+                    .padding(size * 0.04)
+                    .background(Circle().fill(Color(hex: LoadTone.hot.colors.bottom)))
+                    .offset(x: -2, y: -2)
+            }
+        }
+        .frame(width: size, height: size)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(IPText.summary(lookup: ip.lookup, leak: ip.leak))
+    }
+}
+
+/// The words for what is known about the address, shared by the full and small widget.
+enum IPText {
+    static func headline(_ lookup: IPLookup) -> String {
+        switch lookup {
+        case .ok(let address, _, _): return address
+        case .loading: return "…"
+        case .offline: return "Offline"
+        case .failed: return "No answer"
+        }
+    }
+
+    static func subline(_ lookup: IPLookup) -> String {
+        switch lookup {
+        case .ok(_, let code, let country):
+            return country.isEmpty ? code : "\(country) · \(code)"
+        case .loading: return "Looking up"
+        case .offline: return "No network"
+        case .failed: return "Lookup failed"
+        }
+    }
+
+    static func leak(lookup: IPLookup, leak: LeakStatus) -> String {
+        guard case .ok = lookup else { return "" }
+        switch leak {
+        case .leaking: return "WEBRTC LEAK"
+        case .none: return "No WebRTC leak"
+        case .unknown: return "WebRTC unchecked"
+        }
+    }
+
+    static func summary(lookup: IPLookup, leak status: LeakStatus) -> String {
+        "\(headline(lookup)), \(subline(lookup)). \(leak(lookup: lookup, leak: status))"
     }
 }
 

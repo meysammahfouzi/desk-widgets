@@ -1,0 +1,147 @@
+import Foundation
+import SwiftUI
+import Testing
+@testable import DeskWidgets
+
+@MainActor
+struct CompactTests {
+    func freshDefaults() -> UserDefaults {
+        let name = "CompactTests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: name)!
+        defaults.removePersistentDomain(forName: name)
+        return defaults
+    }
+
+    @Test func widgetsStartFull() {
+        let deck = DeckState(defaults: freshDefaults())
+        #expect(deck.compact.isEmpty)
+    }
+
+    @Test func compactModeIsRememberedPerWidget() {
+        let defaults = freshDefaults()
+        let deck = DeckState(defaults: defaults)
+        deck.setCompact(.clock, true)
+        deck.setCompact(.ip, true)
+        deck.setCompact(.ip, false)
+        #expect(DeckState(defaults: defaults).compact == [.clock])
+    }
+
+    @Test func aCompactWidgetHasNoDropDown() {
+        let deck = DeckState(defaults: freshDefaults())
+        deck.toggleDropDown()
+        deck.setCompact(.ip, true)
+        #expect(deck.panelCount(for: .ip) == 0)
+        #expect(deck.panelCount(for: .clock) == 1)
+    }
+
+    @Test func theBarDocksOnlyUnderAnOpenClock() {
+        let deck = DeckState(defaults: freshDefaults())
+        #expect(!deck.barIsDocked)
+        deck.setCompact(.timer, true)
+        #expect(deck.barIsDocked)
+        deck.setEnabled(.clock, false)
+        #expect(!deck.barIsDocked)
+    }
+
+    @Test func aDraggedBarStaysUndockedUntilMinimizedAgain() {
+        let defaults = freshDefaults()
+        let deck = DeckState(defaults: defaults)
+        deck.setCompact(.timer, true)
+        deck.undockBar()
+        #expect(!deck.barIsDocked)
+        #expect(!DeckState(defaults: defaults).barIsDocked)
+        deck.setCompact(.timer, false)
+        deck.setCompact(.timer, true)
+        #expect(deck.barIsDocked)
+    }
+
+    @Test(arguments: [
+        (TimerState.Status.idle, 0.0, 0.0, 0.0),
+        (.running, 300.0, 300.0, 0.0),
+        (.running, 75.0, 300.0, 0.75),
+        (.paused, 150.0, 300.0, 0.5),
+        (.finished, 0.0, 300.0, 1.0),
+    ])
+    func theBarFillsAsTimePasses(status: TimerState.Status, remaining: Double, total: Double, fill: Double) {
+        #expect(TimerBar.fill(status: status, remaining: remaining, total: total) == fill)
+    }
+
+    @Test func theBarDocksUnderTheClockWithItsRightEdge() {
+        let origin = DockLayout.origin(
+            clock: CGRect(x: 1000, y: 600, width: 338, height: 176),
+            bar: CGSize(width: 338, height: 28), gap: 8,
+            visible: CGRect(x: 0, y: 0, width: 1440, height: 900))
+        #expect(origin == CGPoint(x: 1000, y: 564))
+    }
+
+    @Test func theBarGoesAboveAClockAtTheBottomOfTheScreen() {
+        let origin = DockLayout.origin(
+            clock: CGRect(x: 1000, y: 10, width: 176, height: 60),
+            bar: CGSize(width: 338, height: 28), gap: 8,
+            visible: CGRect(x: 0, y: 0, width: 1440, height: 900))
+        #expect(origin == CGPoint(x: 838, y: 78))
+    }
+
+    /// Each button's circle must be inside the small widget's rounded outline, and the two apart,
+    /// also when the buttons grow on a small widget.
+    @Test(arguments: Module.allCases, [0.25, 0.4, 1.0, 3.0])
+    func buttonsFitInsideTheSmallShape(module: Module, scale: Double) {
+        let size = CompactLayout.size(for: module)
+        let corner = CompactLayout.cornerRadius(for: module)
+        let frames = CompactLayout.buttonFrames(for: module, scale: scale)
+        #expect(frames.count == 2)
+        for frame in frames {
+            #expect(frame.width == HoverControlLayout.diameter(scale: scale))
+            let dx = max(0, corner - frame.midX, frame.midX - (size.width - corner))
+            let dy = max(0, corner - frame.midY, frame.midY - (size.height - corner))
+            #expect(hypot(dx, dy) + frame.width / 2 <= corner)
+            #expect(CGRect(origin: .zero, size: size).contains(frame))
+        }
+        #expect(!frames[0].intersects(frames[1]))
+    }
+
+    /// A window at a given size setting must never grow when its widget is minimized.
+    @Test(arguments: Module.allCases)
+    func aSmallWidgetIsSmallerThanTheFullOne(module: Module) {
+        let size = CompactLayout.size(for: module)
+        #expect(size.width <= WidgetLayout.widget.width)
+        #expect(size.height < WidgetLayout.widget.height)
+    }
+
+    @MainActor
+    @Test(arguments: Module.allCases)
+    func minimizingASmallSettingNeverMakesTheWindowBigger(module: Module) {
+        let panel = FloatingPanel(module: module, scale: 0.4, compact: false)
+        let full = panel.frame
+        panel.setCompact(true)
+        #expect(panel.frame.width <= full.width)
+        #expect(panel.frame.height < full.height)
+        panel.setCompact(false)
+        #expect(abs(panel.frame.width - full.width) < 1)
+    }
+}
+
+/// Draws each widget for real, so a view that is missing something it needs fails here.
+@MainActor
+struct CompactRenderTests {
+    @Test(arguments: Module.allCases, [false, true])
+    func everyWidgetRenders(module: Module, compact: Bool) {
+        let name = "CompactRenderTests.\(UUID().uuidString)"
+        let deck = DeckState(defaults: UserDefaults(suiteName: name)!)
+        deck.setCompact(module, compact)
+        let hover = HoverState()
+        hover.isHovering = true
+        let host = NSHostingView(rootView: ScaledMeter(module: module)
+            .environmentObject(AppSettings.shared)
+            .environmentObject(deck)
+            .environmentObject(TimerState())
+            .environmentObject(IPState())
+            .environmentObject(hover))
+        let panel = FloatingPanel(module: module, scale: 1, compact: compact)
+        panel.install(content: host)
+        host.layoutSubtreeIfNeeded()
+        let image = host.bitmapImageRepForCachingDisplay(in: host.bounds)!
+        host.cacheDisplay(in: host.bounds, to: image)
+        #expect(image.pixelsWide > 0)
+    }
+}

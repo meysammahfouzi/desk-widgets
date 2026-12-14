@@ -33,19 +33,27 @@ private final class HoverTrackingView: NSView {
 /// Borderless, always-on-top panel that can be dragged by its background
 /// and never steals focus from the app you are working in.
 final class FloatingPanel: NSPanel, NSWindowDelegate {
-    /// Size of the widget at 100%.
-    static let baseSize = WidgetLayout.widget
-
     /// The module this window shows. Every widget is its own window, so each one moves and resizes on its own.
     let module: Module
 
     /// How many drop-down panels are open under the widget (0 = closed; the window is taller when open).
     private(set) var trayPanels = 0
 
+    /// Whether the widget is in its small form.
+    private(set) var isCompact = false
+
+    /// The size the user picked (1 = 100%), shared by both forms. Kept apart from the frame,
+    /// which is rounded to whole points and would drift with every switch.
+    private(set) var chosenScale: CGFloat = 1
+
+    /// Called when the user drags this window.
+    var onUserDrag: (() -> Void)?
+
     /// Size at 100% in the current state, including any open drop-down panels.
     private var currentBase: NSSize {
-        NSSize(width: WidgetLayout.widget.width,
-               height: WidgetLayout.widget.height + WidgetLayout.trayExtra(panels: trayPanels))
+        if isCompact { return CompactLayout.size(for: module) }
+        return NSSize(width: WidgetLayout.widget.width,
+                      height: WidgetLayout.widget.height + WidgetLayout.trayExtra(panels: trayPanels))
     }
 
     /// Blurs whatever is behind the widget. Only visible in glass mode.
@@ -58,9 +66,9 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
     /// Follows the mouse entering and leaving this window.
     var hover: HoverState { container.hover }
 
-    init(module: Module, scale: CGFloat) {
+    init(module: Module, scale: CGFloat, compact: Bool) {
         self.module = module
-        let base = FloatingPanel.baseSize
+        let base = compact ? CompactLayout.size(for: module) : WidgetLayout.widget
         super.init(
             contentRect: NSRect(
                 origin: .zero,
@@ -80,6 +88,9 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
         hidesOnDeactivate = false
         isReleasedWhenClosed = false
         delegate = self
+        isCompact = compact
+        chosenScale = scale
+        allowsToolTipsWhenApplicationIsInactive = true
 
         // The glass follows the system appearance: light glass in light mode, dark glass in dark mode.
         glassView.material = .popover
@@ -114,14 +125,16 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
         let size = glassView.bounds.size
         guard size.width > 0, size.height > 0 else { return }
         let s = scale
-        let radius = 24 * s
+        let radius = (isCompact ? CompactLayout.cornerRadius(for: module) : 24) * s
+        let compact = isCompact
         let widgetHeight = WidgetLayout.widget.height * s
         let trayHeight = WidgetLayout.trayHeight * s
         let panels = trayPanels
         glassView.maskImage = NSImage(size: size, flipped: false) { rect in
             NSColor.black.setFill()
             // The widget sits at the top; the drop-down panel, when open, is two more rounded shapes below it.
-            let top = NSRect(x: 0, y: rect.height - widgetHeight, width: rect.width, height: widgetHeight)
+            let top = compact ? rect
+                : NSRect(x: 0, y: rect.height - widgetHeight, width: rect.width, height: widgetHeight)
             NSBezierPath(roundedRect: top, xRadius: radius, yRadius: radius).fill()
             if panels > 0 {
                 // The drop-down panels stack under the widget, the first one at the very bottom.
@@ -137,6 +150,7 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
     }
 
     func windowDidResize(_ notification: Notification) {
+        if inLiveResize { chosenScale = scale }
         updateGlassMask()
     }
 
@@ -149,17 +163,45 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
     }
 
     /// Current size as a multiple of the base size (1 = 100%).
-    var scale: CGFloat { frame.width / FloatingPanel.baseSize.width }
+    var scale: CGFloat { frame.width / currentBase.width }
 
     /// Resizes to a multiple of the base size, keeping the top-left corner in place.
     func setScale(_ requested: CGFloat, animate: Bool = true) {
         let base = currentBase
         let scale = min(3, max(0.25, requested))
+        chosenScale = scale
         let newSize = NSSize(width: base.width * scale, height: base.height * scale)
         var newFrame = frame
         newFrame.origin.y += frame.height - newSize.height
         newFrame.size = newSize
         setFrame(newFrame, display: true, animate: animate)
+    }
+
+    /// Switches between the full and small form. The top-right corner stays put,
+    /// so the button just clicked stays near the pointer.
+    func setCompact(_ compact: Bool) {
+        guard compact != isCompact else { return }
+        let scale = chosenScale
+        isCompact = compact
+        trayPanels = 0
+        let size = NSSize(width: currentBase.width * scale, height: currentBase.height * scale)
+        var newFrame = NSRect(x: frame.maxX - size.width, y: frame.maxY - size.height,
+                              width: size.width, height: size.height)
+        if let visible = (screen ?? NSScreen.main)?.visibleFrame {
+            newFrame.origin.x = max(visible.minX, min(newFrame.minX, visible.maxX - size.width))
+            newFrame.origin.y = max(visible.minY, newFrame.minY)
+        }
+        setFrame(newFrame, display: true)
+        updateGlassMask()
+        invalidateShadow()
+        // A window that shrank away from the pointer gets no "mouse exited".
+        hover.isHovering = newFrame.contains(NSEvent.mouseLocation)
+    }
+
+    /// A move with the button held and the pointer on this window is the user dragging it.
+    /// (A docked window also moves when its parent is dragged, but then the pointer is on the parent.)
+    func windowDidMove(_ notification: Notification) {
+        if NSEvent.pressedMouseButtons & 1 != 0, frame.contains(NSEvent.mouseLocation) { onUserDrag?() }
     }
 
     /// Shows that many drop-down panels (0 closes them) by growing or shrinking the window downward.
@@ -214,6 +256,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             .sink { [weak self] _ in
                 guard let self else { return }
                 for (module, panel) in self.panels { panel.setTray(panels: self.deck.panelCount(for: module)) }
+                self.updateDock()
+            }
+            .store(in: &cancellables)
+
+        // Shrink or grow widgets as they are minimized or expanded.
+        deck.$compact
+            .dropFirst()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] compact in
+                guard let self else { return }
+                for (module, panel) in self.panels { panel.setCompact(compact.contains(module)) }
+                self.updateDock()
             }
             .store(in: &cancellables)
     }
@@ -222,6 +276,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func syncPanels(animate: Bool = true) {
         syncActivity(enabled: deck.enabled, timer: timerState, ip: ipState)
         for (module, panel) in panels where !deck.enabled.contains(module) {
+            // A closing window must not take a docked one with it.
+            undock(panel)
+            panel.childWindows?.forEach { undock($0) }
             panels[module] = nil
             fadeOutAndClose(panel)
         }
@@ -230,6 +287,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             panels[module] = panel
             if animate { fadeIn(panel) }
         }
+        updateDock()
+    }
+
+    private func undock(_ window: NSWindow) {
+        window.parent?.removeChildWindow(window)
+    }
+
+    /// Puts the Timer's bar under the Clock and attaches it, so they move together; or lets it go.
+    private func updateDock() {
+        guard let bar = panels[.timer] else { return }
+        guard deck.barIsDocked, let clock = panels[.clock] else {
+            undock(bar)
+            return
+        }
+        let visible = (clock.screen ?? NSScreen.main)?.visibleFrame ?? clock.frame
+        bar.setFrameOrigin(DockLayout.origin(clock: clock.frame, bar: bar.frame.size,
+                                             gap: WidgetLayout.trayGap * clock.scale, visible: visible))
+        if bar.parent !== clock { clock.addChildWindow(bar, ordered: .above) }
     }
 
     private static let fadeDuration: TimeInterval = 0.18
@@ -262,7 +337,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             ?? defaults.object(forKey: "scale") as? Double ?? 1
         let scale = CGFloat(min(3, max(0.25, stored)))
 
-        let panel = FloatingPanel(module: module, scale: scale)
+        let panel = FloatingPanel(module: module, scale: scale, compact: deck.compact.contains(module))
+        if module == .timer {
+            panel.onUserDrag = { [weak self, weak panel] in
+                guard let self, let panel, self.deck.barIsDocked else { return }
+                self.undock(panel)
+                self.deck.undockBar()
+            }
+        }
         let hosting = NSHostingView(
             rootView: ScaledMeter(module: module)
                 .environmentObject(settings)
@@ -294,9 +376,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Remember the size the user picked for this widget (menu or edge drag).
         NotificationCenter.default
             .publisher(for: NSWindow.didResizeNotification, object: panel)
-            .sink { [weak panel, key = scaleKey(module)] _ in
+            .sink { [weak self, weak panel, key = scaleKey(module)] _ in
                 guard let panel, panel.isVisible else { return }
-                UserDefaults.standard.set(Double(panel.scale), forKey: key)
+                UserDefaults.standard.set(Double(panel.chosenScale), forKey: key)
+                if panel.module != .ip { self?.updateDock() }
             }
             .store(in: &cancellables)
         return panel
