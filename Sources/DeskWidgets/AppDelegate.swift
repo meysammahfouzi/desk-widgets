@@ -126,7 +126,7 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
         isReleasedWhenClosed = false
         delegate = self
         isCompact = compact
-        hasShadow = !(compact && module == .ip)   // the small flag draws its own
+        hasShadow = !(compact && CompactLayout.isBadge(module, dial: dial))   // a badge draws its own
         hover.dial = dial
         fullScale = full
         self.smallScale = smallScale
@@ -244,7 +244,7 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
         let s = scale
         let radius = (isCompact ? CompactLayout.cornerRadius(for: module, dial: hover.dial) : 24) * s
         let compact = isCompact
-        let isBadge = module == .ip
+        let isBadge = CompactLayout.isBadge(module, dial: hover.dial)
         let actions = hover.actions
         let widgetHeight = WidgetLayout.widget.height * s
         let trayHeight = WidgetLayout.trayHeight * s
@@ -321,7 +321,7 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
         collapse()
         isCompact = compact
         let scale = chosenScale   // the new form's size
-        hasShadow = !(compact && module == .ip)
+        hasShadow = !(compact && CompactLayout.isBadge(module, dial: dial))
         hover.dial = dial
         hover.barWidth = nil
         trayPanels = 0

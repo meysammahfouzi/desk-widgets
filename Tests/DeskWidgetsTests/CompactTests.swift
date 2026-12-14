@@ -576,3 +576,63 @@ struct IPRefreshTests {
         }
     }
 }
+
+/// The minimized analog dial wears the same raised rim as the flag, and stands on its own like it.
+@MainActor
+struct DialFrameTests {
+    private func render() -> NSBitmapImageRep {
+        let window = HoverState()
+        window.dial = true
+        let host = NSHostingView(rootView: CompactView(module: .clock)
+            .environmentObject(AppSettings.shared).environmentObject(window))
+        host.frame = NSRect(x: 0, y: 0, width: 120, height: 120)
+        host.layoutSubtreeIfNeeded()
+        let image = host.bitmapImageRepForCachingDisplay(in: host.bounds)!
+        host.cacheDisplay(in: host.bounds, to: image)
+        return image
+    }
+
+    private func color(_ image: NSBitmapImageRep, _ x: Double, _ y: Double) -> NSColor {
+        let pixelsPerPoint = Double(image.pixelsWide) / 120
+        return image.colorAt(x: Int(x * pixelsPerPoint), y: Int(y * pixelsPerPoint))!.usingColorSpace(.sRGB)!
+    }
+
+    @Test func theDialHasARaisedFrame() {
+        let image = render()
+        let top = color(image, 60, 5.5).brightnessComponent
+        let lower = color(image, 60, 114.5).brightnessComponent
+        #expect(top > 0.8)
+        #expect(lower > 0.45 && lower < top - 0.1)
+    }
+
+    @Test func nothingDarkOrClippedSurroundsTheDial() {
+        let image = render()
+        for degrees in stride(from: 0.0, to: 360, by: 5) {
+            for radius in [57.5, 59.5] {
+                let c = color(image, 60 + radius * cos(degrees * .pi / 180),
+                              60 + radius * sin(degrees * .pi / 180))
+                let darkness = c.alphaComponent * (1 - c.brightnessComponent)
+                #expect(darkness < 0.25, "at \(degrees)°, radius \(radius)")
+            }
+        }
+    }
+
+    /// The face must end inside the rim, or it shows as a dark fringe along the rim's white half.
+    @Test func theFaceDoesNotShowPastTheRim() {
+        let image = render()
+        for degrees in stride(from: 200.0, through: 340, by: 2) {
+            let c = color(image, 60 + 55.75 * cos(degrees * .pi / 180), 60 + 55.75 * sin(degrees * .pi / 180))
+            let darkness = c.alphaComponent * (1 - c.brightnessComponent)
+            #expect(darkness < 0.2, "at \(degrees)°")
+        }
+    }
+
+    @Test func theDialHasNoSystemShadow() {
+        #expect(!FloatingPanel(module: .clock, scale: 1, compact: true, dial: true).hasShadow)
+        let panel = FloatingPanel(module: .clock, scale: 1, compact: false)
+        panel.setCompact(true, dial: true)
+        #expect(!panel.hasShadow)
+        panel.setCompact(false)
+        #expect(panel.hasShadow)
+    }
+}

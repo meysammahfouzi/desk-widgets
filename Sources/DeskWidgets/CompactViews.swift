@@ -17,21 +17,25 @@ struct CompactView: View {
         }
         .frame(width: size.width, height: size.height)
         .background {
-            // The flag brings its own rim; a panel behind it would show as a dark, ragged outline.
-            if module != .ip {
+            // A badge brings its own rim; a panel behind it would show as a dark, ragged outline.
+            if !CompactLayout.isBadge(module, dial: window.dial) {
                 PanelBackground(cornerRadius: CompactLayout.cornerRadius(for: module, dial: window.dial))
             }
         }
     }
 }
 
-/// The full clock's analog face, filling the small circle.
+/// The full clock's analog face in the same raised rim as the flag.
 struct DialClock: View {
     var body: some View {
+        let size = CompactLayout.size(for: .clock, dial: true).width - 2 * CompactLayout.badgeMargin
         TimelineView(.periodic(from: .now, by: 1)) { context in
             AnalogClock(date: context.date)
-                .scaleEffect(CompactLayout.size(for: .clock, dial: true).width / 148)
+                .scaleEffect((size - 3) / 148)   // ends under the rim, so no dark fringe outside it
+                .frame(width: size, height: size)
+                .overlay(RaisedFrame(width: max(4, size * 0.04)))
         }
+        .badgeShadow()
     }
 }
 
@@ -94,8 +98,15 @@ struct IPBadge: View {
 
     var body: some View {
         IPFlagWell(size: CompactLayout.size(for: .ip).width - 2 * CompactLayout.badgeMargin)
-            .background(Circle().fill(Color.black.opacity(0.2)).blur(radius: 2.5).offset(y: 1.5)
-                .padding(1))
+            .badgeShadow()
             .help(IPText.summary(lookup: ip.lookup, leak: ip.leak))
+    }
+}
+
+private extension View {
+    /// The soft shadow a round badge casts, in place of the window's own.
+    func badgeShadow() -> some View {
+        background(Circle().fill(Color.black.opacity(0.2)).blur(radius: 2.5).offset(y: 1.5)
+            .padding(1))
     }
 }

@@ -28,7 +28,13 @@ enum CompactLayout {
         return CGRect(x: size(for: .ip).width / 2 - d / 2, y: 25 - d / 2, width: d, height: d)
     }
 
-    /// Room left around the small flag circle, for its own soft shadow and a smooth edge.
+    /// The flag circle and the analog dial stand on their own: a raised rim and their own shadow,
+    /// with no panel behind them and no system shadow.
+    static func isBadge(_ module: Module, dial: Bool = false) -> Bool {
+        module == .ip || (module == .clock && dial)
+    }
+
+    /// Room left around such a circle, for its own soft shadow and a smooth edge.
     static let badgeMargin: CGFloat = 4
 
     /// Where the hover buttons go at a given size: first "expand", then "close".

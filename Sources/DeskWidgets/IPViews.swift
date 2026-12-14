@@ -117,7 +117,7 @@ struct IPFlagWell: View {
 
 /// A narrow white rim that stands proud of what it surrounds: lit from above,
 /// with a soft shadow falling inside it.
-private struct RaisedFrame: View {
+struct RaisedFrame: View {
     let width: CGFloat
 
     var body: some View {
