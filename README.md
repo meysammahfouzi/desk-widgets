@@ -35,15 +35,22 @@ which is a separate app.
 - **All at once.** Every widget you have turned on is its own window. They start stacked in the
   top-right corner (Clock, Timer, IP) and you can drag each one anywhere. Position and size are
   remembered per widget.
-- **Timer alert.** When a timer ends you hear a chime and get a notification (macOS asks for
-  permission the first time). The timer widget shows the countdown at all times.
+- **Timer alert.** When a timer ends it chimes for up to a minute, until you stop it, and you get a notification (macOS asks for
+  permission the first time). The full timer widget shows the countdown; the compact bar shows progress, and pointing at it shows the time left and the matching buttons.
 - **WebRTC leak check.** Browsers use STUN over UDP for WebRTC, and that traffic can bypass a
   VPN and show your real address. The IP widget sends the same kind of STUN request and compares
   the address it gets with the one websites see. If they differ, the flag gets a red warning
   badge. If the STUN server does not answer, the widget says
   "WebRTC unchecked" and does not warn. This tests how your network routes UDP, not a
   particular browser, and it does not look at local (private) addresses.
-- **Close and open from the widget.** Point at a widget and two small buttons appear in its
+- **Compact forms.** Point at a widget and press **−** to shrink it (the Clock and the Timer have two buttons each): the Clock to its analog dial alone or a small digital
+  clock with old-style digits, the Timer to a narrow bar that fills as time passes (red and blinking when done) or a round dial with its ring and the time left, IP to
+  the flag filling a circle (a leak keeps its red ring and badge). Point at it again to expand or close
+  it. The Timer's bar docks under the Clock, as wide as it, and moves with it; drag it away to place it anywhere.
+  Pointing at the minimized clock opens a panel with today's date.
+  The IP circle remembers its own size, apart from the full IP widget.
+  Both forms have a refresh button to look the address up again.
+- **Close and open from the widget.** Point at a widget and small buttons appear in its
   top-right corner: the red cross closes it, and **+** lists the closed widgets so you can bring
   one back where it was. The cross on the only remaining widget quits the app; that widget is
   back the next time you start it. You can also right-click and use **Modules**.
@@ -95,7 +102,13 @@ Sources/DeskWidgets/
   AppDelegate.swift    one floating panel per widget, sizing, glass blur layer, drop-down resizing
   Deck.swift           the list of modules, which are on, drop-down state
   MeterView.swift      widget view, panels, glass styling
-  HoverControls.swift  the close and add buttons shown when you point at a widget
+  HoverControls.swift  the buttons shown when you point at a widget
+  Compact.swift        sizes, bar fill and docking for the small forms
+  CompactViews.swift   digital clock, timer bar, and the dial, timer and flag circles
+  TimerBarActions.swift  the buttons under the minimized timer bar
+  SevenSegment.swift   the digital clock's digits
+  Reveal.swift         the pop-in animation of the hover controls
+  ClockDatePanel.swift   today's date by the minimized clock
   ClockViews.swift     Clock widget (and a time zones panel, not shown yet)
   TimerState.swift     countdown logic, alert sound and notification
   TimerViews.swift     Timer widget: ring, preset and control buttons

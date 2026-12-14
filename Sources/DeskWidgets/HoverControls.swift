@@ -18,34 +18,130 @@ struct HoverControls: View {
         let size = HoverControlLayout.diameter(scale: widgetScale)
         HStack(spacing: HoverControlLayout.spacing) {
             if !deck.closedModules.isEmpty {
-                circleButton("plus", size: size, fill: ink.strong.opacity(0.18), symbol: ink.strong,
+                CircleButton(symbolName: "plus", size: size, fill: ink.strong.opacity(0.18), symbol: ink.strong,
                              label: "Add a widget") { AddMenu.show(deck: deck) }
+                    .reveal(hover.isHovering, order: module == .ip ? 2 : 3)
             }
-            circleButton("xmark", size: size, fill: Color(hex: LoadTone.hot.colors.bottom), symbol: .white,
-                         label: deck.enabled.count > 1 ? "Close \(module.title)" : "Quit Desk Widgets") {
-                deck.close(module) { NSApp.terminate(nil) }
+            if module == .ip {
+                RefreshButton(size: size, fill: ink.strong.opacity(0.18), symbol: ink.strong)
+                    .reveal(hover.isHovering, order: 1)
             }
+            if module == .clock {
+                // The Clock has two small forms, so each gets its own button.
+                CircleButton(symbolName: "clock", size: size, fill: ink.strong.opacity(0.18), symbol: ink.strong,
+                             label: "Minimize to the dial") { deck.minimizeClock(dial: true) }
+                    .reveal(hover.isHovering, order: 2)
+                CircleButton(symbolName: "textformat.123", size: size, fill: ink.strong.opacity(0.18),
+                             symbol: ink.strong, label: "Minimize to digits") { deck.minimizeClock(dial: false) }
+                    .reveal(hover.isHovering, order: 1)
+            } else if module == .timer {
+                CircleButton(symbolName: "timer", size: size, fill: ink.strong.opacity(0.18), symbol: ink.strong,
+                             label: "Minimize to a circle") { deck.minimizeTimer(round: true) }
+                    .reveal(hover.isHovering, order: 2)
+                CircleButton(symbolName: "capsule", size: size, fill: ink.strong.opacity(0.18), symbol: ink.strong,
+                             label: "Minimize to a bar") { deck.minimizeTimer(round: false) }
+                    .reveal(hover.isHovering, order: 1)
+            } else {
+                CircleButton(symbolName: "minus", size: size, fill: ink.strong.opacity(0.18), symbol: ink.strong,
+                             label: "Minimize \(module.title)") { deck.setCompact(module, true) }
+                    .reveal(hover.isHovering, order: 1)
+            }
+            CloseButton(module: module, size: size)
+                .reveal(hover.isHovering)
         }
         .padding(.top, HoverControlLayout.topInset)
         .padding(.trailing, HoverControlLayout.trailingInset)
-        .opacity(hover.isHovering ? 1 : 0)
         .allowsHitTesting(hover.isHovering)
-        .animation(.easeOut(duration: 0.15), value: hover.isHovering)
     }
+}
 
-    private func circleButton(_ name: String, size: CGFloat, fill: Color, symbol: Color,
-                              label: String, action: @escaping () -> Void) -> some View {
+/// A round button with a symbol on it.
+struct CircleButton: View {
+    let symbolName: String
+    let size: CGFloat
+    let fill: Color
+    let symbol: Color
+    let label: String
+    let action: () -> Void
+
+    var body: some View {
         Button(action: action) {
-            Image(systemName: name)
+            Image(systemName: symbolName)
                 .font(.system(size: size * 0.55, weight: .heavy))
                 .foregroundColor(symbol)
                 .frame(width: size, height: size)
-                .background(Circle().fill(fill))
+                .background(Circle().fill(fill).shadow(color: .black.opacity(0.35), radius: 2))
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
         .help(label)
         .accessibilityLabel(label)
+    }
+}
+
+/// Looks the IP address up again.
+struct RefreshButton: View {
+    let size: CGFloat
+    let fill: Color
+    let symbol: Color
+
+    @EnvironmentObject private var ip: IPState
+
+    var body: some View {
+        CircleButton(symbolName: "arrow.clockwise", size: size, fill: fill, symbol: symbol,
+                     label: "Refresh the IP address") { ip.refreshByUser() }
+    }
+}
+
+/// The red cross: closes this widget, or quits if it is the only one.
+struct CloseButton: View {
+    let module: Module
+    let size: CGFloat
+
+    @EnvironmentObject private var deck: DeckState
+
+    var body: some View {
+        CircleButton(symbolName: "xmark", size: size, fill: Color(hex: LoadTone.hot.colors.bottom), symbol: .white,
+                     label: deck.enabled.count > 1 ? "Close \(module.title)" : "Quit Desk Widgets") {
+            deck.close(module) { NSApp.terminate(nil) }
+        }
+    }
+}
+
+/// The two buttons on a small widget: back to full size, and close.
+struct CompactHoverControls: View {
+    let module: Module
+
+    @EnvironmentObject private var deck: DeckState
+    @EnvironmentObject private var hover: HoverState
+    @Environment(\.widgetScale) private var widgetScale
+
+    var body: some View {
+        let frames = CompactLayout.buttonFrames(for: module, scale: widgetScale, barWidth: hover.barWidth, round: hover.round)
+        ZStack(alignment: .topLeading) {
+            button(at: frames[0]) {
+                // Opaque, so it reads on top of the digits, the bar or the flag.
+                CircleButton(symbolName: "arrow.up.left.and.arrow.down.right", size: frames[0].width,
+                             fill: Color(hex: 0xC3D2E0), symbol: Color(hex: 0x10202F),
+                             label: "Expand \(module.title)") { deck.setCompact(module, false) }
+                    .reveal(hover.isHovering)
+            }
+            if module == .ip {
+                let refresh = CompactLayout.refreshButtonFrame(scale: widgetScale)
+                button(at: refresh) {
+                    RefreshButton(size: refresh.width, fill: Color(hex: 0xC3D2E0), symbol: Color(hex: 0x10202F))
+                        .reveal(hover.isHovering, order: 2, from: CGSize(width: 0, height: -8))
+                }
+            }
+            button(at: frames[1]) { CloseButton(module: module, size: frames[1].width).reveal(hover.isHovering, order: 1) }
+        }
+        .frame(width: CompactLayout.size(for: module, barWidth: hover.barWidth, round: hover.round).width,
+               height: CompactLayout.size(for: module, barWidth: hover.barWidth, round: hover.round).height, alignment: .topLeading)
+        .allowsHitTesting(hover.isHovering)
+    }
+
+    private func button<Content: View>(at frame: CGRect, @ViewBuilder _ content: () -> Content) -> some View {
+        content().offset(x: frame.minX, y: frame.minY)
     }
 }
 

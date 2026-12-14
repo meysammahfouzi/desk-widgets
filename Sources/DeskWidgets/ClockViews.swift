@@ -127,12 +127,35 @@ enum ClockFormat {
         return formatter.string(from: date)
     }
 
+    /// "Monday"
+    static func fullWeekday(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_GB")
+        formatter.dateFormat = "EEEE"
+        return formatter.string(from: date)
+    }
+
+    /// "14 December"
+    static func fullDay(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_GB")
+        formatter.dateFormat = "d MMMM"
+        return formatter.string(from: date)
+    }
+
     /// "7 Dec"
     static func dayMonth(_ date: Date) -> String {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_GB")
         formatter.dateFormat = "d MMM"
         return formatter.string(from: date)
+    }
+
+    /// Time left on a timer: "2:03", or "1:00:00" from an hour up.
+    static func countdown(_ remaining: TimeInterval) -> String {
+        let seconds = Int(remaining.rounded(.up))
+        let h = seconds / 3600, m = (seconds % 3600) / 60, s = seconds % 60
+        return h > 0 ? String(format: "%d:%02d:%02d", h, m, s) : String(format: "%d:%02d", m, s)
     }
 
     /// "Europe/Berlin" becomes "Berlin"; "UTC" stays "UTC".

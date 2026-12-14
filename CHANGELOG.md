@@ -4,6 +4,25 @@ Hand-written, grouped under **Feature** / **Bug fix** / **Improvement**. Newest 
 
 ## [Unreleased]
 
+## 1.5.0 - 2026-12-14
+
+### Bug fix
+
+- The Timer's button text stays readable when the widget is small.
+
+### Improvement
+
+- Buttons and timer controls now pop in one after another when you point at a widget, and a widget fades in when it changes between full and minimized. With Reduce Motion on, they only fade.
+- CI no longer runs again when a pull request is merged into `main`; it can still be started by hand.
+- A finished Timer now chimes every 2 seconds for up to a minute, until you dismiss it, run it again or close it. Pointing at the minimized bar shows the time left beside it and text buttons under it for the state it is in: Start 5, 10 or 15 Min, Stop, Pause, +1 Min, Resume, Dismiss or Restart.
+- The IP widget's flag now fills its whole circle, inside a narrow raised white frame, instead of sitting small in the middle.
+
+### Feature
+
+- Pointing at the minimized Clock opens a panel with today's date.
+- A refresh button on the IP widget, full or minimized, looks the address up again; the flag dims while it does.
+- Each widget can be minimized with the **−** button that appears when you point at it, and expanded again the same way (#23). The Clock becomes either a small digital clock with old-style seven-segment digits and a blinking colon, or just its analog dial in the same raised white frame as the flag (a button for each), the Timer either a narrow row of the ring's pills that lights up as time passes, the newest one blinking, or a circle with the full Timer's ring and the time left in seven-segment digits (a button for each), and IP the flag filling a circle as big as the dial (a WebRTC leak keeps its red ring and badge). The bar docks under the Clock, takes its width and moves with it; drag it away to place it on its own. The choice is remembered between launches. The IP circle has its own size, so resizing it leaves the full widget as it was.
+
 ## 1.4.0 - 2026-12-10
 
 ### Feature

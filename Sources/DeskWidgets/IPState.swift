@@ -21,6 +21,11 @@ final class IPState: ObservableObject {
     /// The address STUN saw us on (shown next to the public IP), if it answered.
     @Published private(set) var webrtcIP: String?
 
+    /// True while a refresh the user asked for is under way.
+    @Published private(set) var isRefreshing = false
+    /// The made-up address is showing, so nothing may be looked up.
+    private var isDemo = false
+
     /// True between `start()` and `stop()`, that is while the IP widget is open.
     private(set) var isRunning = false
 
@@ -44,6 +49,7 @@ final class IPState: ObservableObject {
         if let demo = ProcessInfo.processInfo.environment["DESKWIDGETS_DEMO_IP"] {
             let parts = demo.split(separator: ",", omittingEmptySubsequences: false).map(String.init)
             if parts.count == 3 {
+                isDemo = true
                 lookup = .ok(ip: parts[0], code: parts[1], country: parts[2])
                 leak = LeakStatus.none
                 webrtcIP = parts[0]
@@ -71,6 +77,8 @@ final class IPState: ObservableObject {
     func stop() {
         guard isRunning else { return }
         isRunning = false
+        isDemo = false
+        isRefreshing = false
         monitor?.cancel()
         monitor = nil
         timer?.invalidate()
@@ -91,6 +99,7 @@ final class IPState: ObservableObject {
         debounce?.cancel()
         guard online else {
             refreshTask?.cancel()
+            isRefreshing = false
             lookup = .offline
             leak = .unknown
             webrtcIP = nil
@@ -104,7 +113,15 @@ final class IPState: ObservableObject {
         }
     }
 
+    /// The widget's refresh button.
+    func refreshByUser() {
+        guard isRunning, !isDemo else { return }
+        isRefreshing = true
+        refresh()
+    }
+
     func refresh() {
+        guard !isDemo else { return }
         refreshTask?.cancel()
         refreshTask = Task { [weak self] in
             guard let self else { return }
@@ -122,6 +139,7 @@ final class IPState: ObservableObject {
                 lookup = lookup == .offline ? .offline : .failed
                 leak = .unknown
                 webrtcIP = nil
+                isRefreshing = false
                 return
             }
             leak = Stun.decide(https4: https4, https6: https6, stun4: stun4, stun6: stun6)
@@ -130,6 +148,7 @@ final class IPState: ObservableObject {
             let place = await self.country(of: ip)
             guard !Task.isCancelled else { return }
             lookup = .ok(ip: ip, code: place?.code ?? "", country: place?.name ?? "")
+            isRefreshing = false
         }
     }
 

@@ -1,4 +1,5 @@
 import SwiftUI
+import AppKit
 
 /// The IP page: the flag of the public IP's country in a round well on the left, the address
 /// and the WebRTC leak status on the right. A leak turns the well red and adds a warning badge.
@@ -9,40 +10,15 @@ struct IPFace: View {
     @Environment(\.widgetScale) private var widgetScale
 
     private var ink: Ink { .current(glass: settings.glass, scheme: scheme) }
-    private var leaking: Bool { if case .leaking = ip.leak { return true } else { return false } }
 
     /// When the widget is small, the flag well shrinks so the text beside it can be bigger and stay readable.
     private var wellSize: CGFloat { widgetScale < 0.6 ? 104 : 148 }
 
     var body: some View {
         HStack(spacing: 14) {
-            flagWell
+            IPFlagWell(size: wellSize)
             details.frame(width: 296 - wellSize, height: 148, alignment: .center)
         }
-    }
-
-    private var flagWell: some View {
-        ZStack {
-            GaugeWell()
-            Circle()
-                .stroke(Color(hex: LoadTone.hot.colors.mid), lineWidth: 5)
-                .opacity(leaking ? 1 : 0)
-            Text(flag)
-                .font(.system(size: wellSize * 0.49))
-                .opacity(isOk ? 1 : 0.45)
-        }
-        .overlay(alignment: .bottomTrailing) {
-            if leaking {
-                Text("⚠️")
-                    .font(.system(size: wellSize * 0.2))
-                    .padding(wellSize * 0.04)
-                    .background(Circle().fill(Color(hex: LoadTone.hot.colors.bottom)))
-                    .offset(x: -2, y: -2)
-            }
-        }
-        .frame(width: wellSize, height: wellSize)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(accessibilityText)
     }
 
     private var details: some View {
@@ -68,42 +44,9 @@ struct IPFace: View {
         }
     }
 
-    private var isOk: Bool { if case .ok = ip.lookup { return true } else { return false } }
-
-    private var flag: String {
-        switch ip.lookup {
-        case .ok(_, let code, _): return Flag.emoji(code)
-        default: return "🌐"
-        }
-    }
-
-    private var headline: String {
-        switch ip.lookup {
-        case .ok(let address, _, _): return address
-        case .loading: return "…"
-        case .offline: return "Offline"
-        case .failed: return "No answer"
-        }
-    }
-
-    private var subline: String {
-        switch ip.lookup {
-        case .ok(_, let code, let country):
-            return country.isEmpty ? code : "\(country) · \(code)"
-        case .loading: return "Looking up"
-        case .offline: return "No network"
-        case .failed: return "Lookup failed"
-        }
-    }
-
-    private var leakText: String {
-        guard isOk else { return "" }
-        switch ip.leak {
-        case .leaking: return "WEBRTC LEAK"
-        case .none: return "No WebRTC leak"
-        case .unknown: return "WebRTC unchecked"
-        }
-    }
+    private var headline: String { IPText.headline(ip.lookup) }
+    private var subline: String { IPText.subline(ip.lookup) }
+    private var leakText: String { IPText.leak(lookup: ip.lookup, leak: ip.leak) }
 
     private var leakColor: Color {
         // The light glass panel lets the desktop through, so use deeper colors there to stay readable.
@@ -114,9 +57,162 @@ struct IPFace: View {
         case .unknown: return lightGlass ? ink.soft : ink.faint
         }
     }
+}
 
-    private var accessibilityText: String {
-        "\(headline), \(subline). \(leakText)"
+/// The flag in its round well. A leak adds a red ring and a warning badge; no answer dims it.
+struct IPFlagWell: View {
+    let size: CGFloat
+    @EnvironmentObject var ip: IPState
+
+    private var leaking: Bool { if case .leaking = ip.leak { return true } else { return false } }
+    private var isOk: Bool { if case .ok = ip.lookup { return true } else { return false } }
+
+    /// The country's flag cut out of its emoji, or nil while there is no country to show.
+    private var flagImage: NSImage? {
+        guard case .ok(_, let code, _) = ip.lookup else { return nil }
+        return FlagImage.of(code)
+    }
+
+    var body: some View {
+        ZStack {
+            // Just inside the rim, so no dark edge shows around it. It backs a flag that
+            // doesn't cover the circle (Nepal's), and the globe.
+            GaugeWell()
+                .padding(flagImage == nil ? 0 : 1.5)
+            if let flagImage {
+                // A little larger than the circle, so the flag's waving edges stay outside it.
+                Image(nsImage: flagImage)
+                    .resizable()
+                    .interpolation(.high)
+                    .scaledToFill()
+                    .frame(width: size * 1.16, height: size * 1.16)
+                    .frame(width: size, height: size)
+                    .clipShape(Circle().inset(by: 0.5))   // no fringe outside the frame
+                RaisedFrame(width: max(4, size * 0.04))
+            } else {
+                Text("🌐")
+                    .font(.system(size: size * 0.49))
+                    .opacity(isOk ? 1 : 0.45)
+            }
+            Circle()
+                .strokeBorder(Color(hex: LoadTone.hot.colors.mid), lineWidth: 6)
+                .opacity(leaking ? 1 : 0)
+        }
+        .overlay(alignment: .bottomTrailing) {
+            if leaking {
+                Text("⚠️")
+                    .font(.system(size: size * 0.2))
+                    .padding(size * 0.04)
+                    .background(Circle().fill(Color(hex: LoadTone.hot.colors.bottom)))
+                    .offset(x: -2, y: -2)
+            }
+        }
+        .frame(width: size, height: size)
+        .opacity(ip.isRefreshing ? 0.45 : 1)
+        .animation(.easeInOut(duration: 0.2), value: ip.isRefreshing)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(IPText.summary(lookup: ip.lookup, leak: ip.leak))
+    }
+}
+
+/// A narrow white rim that stands proud of what it surrounds: lit from above,
+/// with a soft shadow falling inside it.
+struct RaisedFrame: View {
+    let width: CGFloat
+
+    var body: some View {
+        ZStack {
+            // The shadow the rim casts on the flag, deeper under the top edge.
+            Circle()
+                .inset(by: width)
+                .stroke(Color.black.opacity(0.55), lineWidth: width)
+                .blur(radius: width * 0.6)
+                .offset(y: width * 0.35)
+                .clipShape(Circle().inset(by: width))
+            Circle()
+                .strokeBorder(LinearGradient(colors: [.white, Color(hex: 0xD5DCE3), Color(hex: 0x8E99A4)],
+                                             startPoint: .top, endPoint: .bottom),
+                              lineWidth: width)
+            // The crease where the rim meets the flag.
+            Circle().inset(by: width - 0.5).stroke(Color.black.opacity(0.3), lineWidth: 1)
+        }
+    }
+}
+
+/// A flag emoji as a picture without the empty space around it, so it can fill a circle.
+@MainActor
+enum FlagImage {
+    private static var cache: [String: NSImage] = [:]
+
+    /// nil when there is no flag for the code.
+    static func of(_ code: String) -> NSImage? {
+        if let image = cache[code] { return image }
+        let emoji = Flag.emoji(code)
+        guard emoji != "🌐", let image = draw(emoji) else { return nil }
+        cache[code] = image
+        return image
+    }
+
+    private static func draw(_ emoji: String) -> NSImage? {
+        let side = 320
+        guard let context = CGContext(data: nil, width: side, height: side, bitsPerComponent: 8,
+                                      bytesPerRow: side * 4, space: CGColorSpaceCreateDeviceRGB(),
+                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(cgContext: context, flipped: false)
+        let text = NSAttributedString(string: emoji, attributes: [.font: NSFont.systemFont(ofSize: 240)])
+        let size = text.size()
+        text.draw(at: NSPoint(x: (CGFloat(side) - size.width) / 2, y: (CGFloat(side) - size.height) / 2))
+        NSGraphicsContext.restoreGraphicsState()
+
+        guard let data = context.data else { return nil }
+        let pixels = data.bindMemory(to: UInt8.self, capacity: side * side * 4)
+        var minX = side, minY = side, maxX = -1, maxY = -1
+        for y in 0..<side {
+            for x in 0..<side where pixels[(y * side + x) * 4 + 3] > 200 {
+                minX = min(minX, x); maxX = max(maxX, x)
+                minY = min(minY, y); maxY = max(maxY, y)
+            }
+        }
+        guard maxX >= minX, let whole = context.makeImage(),
+              let cut = whole.cropping(to: CGRect(x: minX, y: minY, width: maxX - minX + 1,
+                                                  height: maxY - minY + 1)) else { return nil }
+        return NSImage(cgImage: cut, size: NSSize(width: cut.width, height: cut.height))
+    }
+}
+
+/// The words for what is known about the address, shared by the full and small widget.
+enum IPText {
+    static func headline(_ lookup: IPLookup) -> String {
+        switch lookup {
+        case .ok(let address, _, _): return address
+        case .loading: return "…"
+        case .offline: return "Offline"
+        case .failed: return "No answer"
+        }
+    }
+
+    static func subline(_ lookup: IPLookup) -> String {
+        switch lookup {
+        case .ok(_, let code, let country):
+            return country.isEmpty ? code : "\(country) · \(code)"
+        case .loading: return "Looking up"
+        case .offline: return "No network"
+        case .failed: return "Lookup failed"
+        }
+    }
+
+    static func leak(lookup: IPLookup, leak: LeakStatus) -> String {
+        guard case .ok = lookup else { return "" }
+        switch leak {
+        case .leaking: return "WEBRTC LEAK"
+        case .none: return "No WebRTC leak"
+        case .unknown: return "WebRTC unchecked"
+        }
+    }
+
+    static func summary(lookup: IPLookup, leak status: LeakStatus) -> String {
+        "\(headline(lookup)), \(subline(lookup)). \(leak(lookup: lookup, leak: status))"
     }
 }
 

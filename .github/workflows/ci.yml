@@ -2,8 +2,8 @@ name: CI
 
 on:
   pull_request:
-  push:
-    branches: [main]
+  # No run after a merge, to save Actions minutes; start one by hand if needed.
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}

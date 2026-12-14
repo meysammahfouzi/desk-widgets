@@ -47,11 +47,7 @@ struct TimerRing: View {
         }
     }
 
-    private var centerText: String {
-        let seconds = Int(remaining.rounded(.up))
-        let h = seconds / 3600, m = (seconds % 3600) / 60, s = seconds % 60
-        return h > 0 ? String(format: "%d:%02d:%02d", h, m, s) : String(format: "%d:%02d", m, s)
-    }
+    private var centerText: String { ClockFormat.countdown(remaining) }
 
     private var label: String {
         switch status {
@@ -88,6 +84,8 @@ struct TimerRing: View {
 struct SegmentRing: View {
     let fraction: Double
     var tone: LoadTone = .normal
+    /// Turns the last lit segment off, for a blink.
+    var blinkingOut = false
 
     private let segmentCount = 26
     private let sweep = 270.0
@@ -104,7 +102,7 @@ struct SegmentRing: View {
     var body: some View {
         ZStack {
             ForEach(0..<segmentCount, id: \.self) { index in
-                SegmentPill(on: index < litCount, tone: tone)
+                SegmentPill(on: index < litCount && !(blinkingOut && index == litCount - 1), tone: tone)
                     .frame(width: segmentWidth, height: segmentLength)
                     .offset(y: -(outerRadius - segmentLength / 2))
                     .frame(width: wellSize, height: wellSize)
@@ -124,6 +122,10 @@ enum TimerControlsLayout {
     static let buttonHeight: CGFloat = 32
     static let spacing: CGFloat = 6
     static let height: CGFloat = 148
+    /// Grows on a small widget so it stays about 9 pt on screen, as far as the button's height allows.
+    static func fontSize(scale: CGFloat) -> CGFloat {
+        legibleSize(14, scale: scale, cap: 24)
+    }
     /// Distance from the top of the widget to the first row (14 pt is the widget's padding).
     static let buttonsTop = 14 + (height - 3 * buttonHeight - 2 * spacing) / 2
 }
@@ -171,15 +173,16 @@ struct TimerButton: View {
 
     @EnvironmentObject var settings: AppSettings
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.widgetScale) private var widgetScale
 
     private var ink: Ink { .current(glass: settings.glass, scheme: scheme) }
 
     var body: some View {
         Button(action: action) {
             Text(title)
-                .font(.system(size: 14, weight: .semibold))
+                .font(.system(size: TimerControlsLayout.fontSize(scale: widgetScale), weight: .semibold))
                 .lineLimit(1)
-                .minimumScaleFactor(0.8)
+                .minimumScaleFactor(0.6)   // "10 min" in a half-width button
                 .foregroundColor(prominent ? Color(hex: 0x10202F) : ink.strong)
                 .frame(maxWidth: .infinity)
                 .frame(height: TimerControlsLayout.buttonHeight)
