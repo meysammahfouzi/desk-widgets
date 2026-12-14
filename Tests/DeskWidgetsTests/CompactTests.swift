@@ -257,3 +257,15 @@ struct DialClockTests {
         #expect(abs(clock.frame.width - full.width) < 1)
     }
 }
+
+struct StopButtonTests {
+    /// While chiming, the bar gets a third button, also when it is as narrow as the dial.
+    @Test(arguments: [0.25, 0.4, 1.0], [CGFloat(120), 188, 338])
+    func theStopButtonFitsBesideTheOthers(scale: Double, width: CGFloat) {
+        let size = CompactLayout.size(for: .timer, barWidth: width)
+        let others = CompactLayout.buttonFrames(for: .timer, scale: scale, barWidth: width)
+        let stop = CompactLayout.stopButtonFrame(scale: scale, barWidth: width)
+        #expect(CGRect(origin: .zero, size: size).contains(stop))
+        #expect(others.allSatisfy { !$0.intersects(stop) })
+    }
+}

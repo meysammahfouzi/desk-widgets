@@ -35,7 +35,7 @@ which is a separate app.
 - **All at once.** Every widget you have turned on is its own window. They start stacked in the
   top-right corner (Clock, Timer, IP) and you can drag each one anywhere. Position and size are
   remembered per widget.
-- **Timer alert.** When a timer ends you hear a chime and get a notification (macOS asks for
+- **Timer alert.** When a timer ends it chimes for up to a minute, until you stop it, and you get a notification (macOS asks for
   permission the first time). The full timer widget shows the countdown; the compact bar shows progress only.
 - **WebRTC leak check.** Browsers use STUN over UDP for WebRTC, and that traffic can bypass a
   VPN and show your real address. The IP widget sends the same kind of STUN request and compares

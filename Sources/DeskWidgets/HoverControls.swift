@@ -86,6 +86,7 @@ struct CompactHoverControls: View {
 
     @EnvironmentObject private var deck: DeckState
     @EnvironmentObject private var hover: HoverState
+    @EnvironmentObject private var timer: TimerState
     @Environment(\.widgetScale) private var widgetScale
 
     var body: some View {
@@ -96,6 +97,14 @@ struct CompactHoverControls: View {
                 CircleButton(symbolName: "arrow.up.left.and.arrow.down.right", size: frames[0].width,
                              fill: Color(hex: 0xC3D2E0), symbol: Color(hex: 0x10202F),
                              label: "Expand \(module.title)") { deck.setCompact(module, false) }
+            }
+            if module == .timer && timer.status == .finished {
+                let stop = CompactLayout.stopButtonFrame(scale: widgetScale, barWidth: hover.barWidth)
+                button(at: stop) {
+                    CircleButton(symbolName: "stop.fill", size: stop.width,
+                                 fill: Color(hex: 0xC3D2E0), symbol: Color(hex: 0x10202F),
+                                 label: "Stop the timer") { timer.cancel() }
+                }
             }
             button(at: frames[1]) { CloseButton(module: module, size: frames[1].width) }
         }

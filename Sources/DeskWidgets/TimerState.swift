@@ -17,6 +17,22 @@ final class TimerState: ObservableObject {
     @Published private(set) var pausedRemaining: TimeInterval = 0
 
     private var finishTimer: Timer?
+    private var alertTask: Task<Void, Never>?
+
+    /// Seconds between chimes, and how long they go on if nobody stops them.
+    private let ringEvery: TimeInterval
+    private let ringFor: TimeInterval
+    private let ring: @MainActor () -> Void
+
+    /// How many times a finished timer chimes if left alone.
+    var ringCount: Int { Int((ringFor / ringEvery).rounded()) }
+
+    init(ringEvery: TimeInterval = 2, ringFor: TimeInterval = 60,
+         ring: @escaping @MainActor () -> Void = { TimerState.chime() }) {
+        self.ringEvery = ringEvery
+        self.ringFor = ringFor
+        self.ring = ring
+    }
 
     /// Seconds left at the given moment.
     func remaining(at date: Date = Date()) -> TimeInterval {
@@ -64,6 +80,7 @@ final class TimerState: ObservableObject {
 
     /// Stops the timer, or clears a finished one.
     func cancel() {
+        stopAlert()
         finishTimer?.invalidate()
         finishTimer = nil
         endDate = nil
@@ -81,6 +98,7 @@ final class TimerState: ObservableObject {
     // MARK: Running and finishing
 
     private func beginRunning(for seconds: TimeInterval) {
+        stopAlert()
         endDate = Date().addingTimeInterval(seconds)
         status = .running
         scheduleFinish()
@@ -96,7 +114,7 @@ final class TimerState: ObservableObject {
         finishTimer = timer
     }
 
-    private func finish() {
+    func finish() {
         finishTimer = nil
         endDate = nil
         status = .finished
@@ -104,18 +122,30 @@ final class TimerState: ObservableObject {
         sendNotification()
     }
 
-    /// A short chime, repeated a few times, until the timer is dismissed.
+    /// Chimes again and again until the timer is dismissed, run again or closed.
     private func playAlert() {
-        for step in 0..<3 {
-            DispatchQueue.main.asyncAfter(deadline: .now() + Double(step) * 1.2) { [weak self] in
-                guard self?.status == .finished else { return }
-                if let sound = NSSound(named: NSSound.Name("Glass")) {
-                    sound.play()
-                } else {
-                    NSSound.beep()
-                }
+        stopAlert()
+        alertTask = Task { [weak self, count = ringCount, every = ringEvery] in
+            for _ in 0..<count {
+                guard !Task.isCancelled, let self else { return }
+                self.ring()
+                try? await Task.sleep(nanoseconds: UInt64(every * 1_000_000_000))
             }
         }
+    }
+
+    private func stopAlert() {
+        alertTask?.cancel()
+        alertTask = nil
+        Self.sound?.stop()
+    }
+
+    private static let sound = NSSound(named: NSSound.Name("Glass"))
+
+    private static func chime() {
+        guard let sound else { return NSSound.beep() }
+        sound.stop()   // a sound that is still playing ignores play()
+        sound.play()
     }
 
     // MARK: Notifications (only when running as an installed app)
