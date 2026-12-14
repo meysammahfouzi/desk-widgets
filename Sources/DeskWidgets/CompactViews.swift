@@ -6,16 +6,27 @@ struct CompactView: View {
     @EnvironmentObject private var window: HoverState
 
     var body: some View {
-        let size = CompactLayout.size(for: module, barWidth: window.barWidth)
+        let size = CompactLayout.size(for: module, barWidth: window.barWidth, dial: window.dial)
         Group {
             switch module {
-            case .clock: DigitalClock()
+            case .clock:
+                if window.dial { DialClock() } else { DigitalClock() }
             case .timer: TimerProgressBar()
             case .ip: IPBadge()
             }
         }
         .frame(width: size.width, height: size.height)
-        .background(PanelBackground(cornerRadius: CompactLayout.cornerRadius(for: module)))
+        .background(PanelBackground(cornerRadius: CompactLayout.cornerRadius(for: module, dial: window.dial)))
+    }
+}
+
+/// The full clock's analog face, filling the small circle.
+struct DialClock: View {
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { context in
+            AnalogClock(date: context.date)
+                .scaleEffect(CompactLayout.size(for: .clock, dial: true).width / 148)
+        }
     }
 }
 

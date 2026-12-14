@@ -216,3 +216,44 @@ struct FlagFillTests {
         }
     }
 }
+
+@MainActor
+struct DialClockTests {
+    func freshDefaults() -> UserDefaults {
+        UserDefaults(suiteName: "DialClockTests.\(UUID().uuidString)")!
+    }
+
+    @Test func theChosenClockStyleIsRemembered() {
+        let defaults = freshDefaults()
+        let deck = DeckState(defaults: defaults)
+        deck.minimizeClock(dial: true)
+        #expect(DeckState(defaults: defaults).compact.contains(.clock))
+        #expect(DeckState(defaults: defaults).clockDial)
+        deck.setCompact(.clock, false)
+        deck.minimizeClock(dial: false)
+        #expect(!DeckState(defaults: defaults).clockDial)
+    }
+
+    @Test(arguments: [0.25, 0.4, 1.0, 3.0])
+    func buttonsFitInsideTheDial(scale: Double) {
+        let size = CompactLayout.size(for: .clock, dial: true)
+        #expect(size.width == size.height)
+        let radius = CompactLayout.cornerRadius(for: .clock, dial: true)
+        #expect(radius == size.width / 2)
+        let frames = CompactLayout.buttonFrames(for: .clock, scale: scale, dial: true)
+        #expect(frames.allSatisfy { hypot($0.midX - radius, $0.midY - radius) + $0.width / 2 <= radius })
+        #expect(!frames[0].intersects(frames[1]))
+    }
+
+    @Test func theDialIsARoundWindowAndTheBarMatchesIt() {
+        let clock = FloatingPanel(module: .clock, scale: 0.4, compact: false)
+        let full = clock.frame
+        clock.setCompact(true, dial: true)
+        #expect(clock.frame.width == clock.frame.height)
+        let bar = FloatingPanel(module: .timer, scale: 1, compact: true)
+        bar.fitBar(under: clock)
+        #expect(bar.frame.width == clock.frame.width)
+        clock.setCompact(false)
+        #expect(abs(clock.frame.width - full.width) < 1)
+    }
+}

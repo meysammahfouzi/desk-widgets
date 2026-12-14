@@ -21,8 +21,16 @@ struct HoverControls: View {
                 CircleButton(symbolName: "plus", size: size, fill: ink.strong.opacity(0.18), symbol: ink.strong,
                              label: "Add a widget") { AddMenu.show(deck: deck) }
             }
-            CircleButton(symbolName: "minus", size: size, fill: ink.strong.opacity(0.18), symbol: ink.strong,
-                         label: "Minimize \(module.title)") { deck.setCompact(module, true) }
+            if module == .clock {
+                // The Clock has two small forms, so each gets its own button.
+                CircleButton(symbolName: "clock", size: size, fill: ink.strong.opacity(0.18), symbol: ink.strong,
+                             label: "Minimize to the dial") { deck.minimizeClock(dial: true) }
+                CircleButton(symbolName: "textformat.123", size: size, fill: ink.strong.opacity(0.18),
+                             symbol: ink.strong, label: "Minimize to digits") { deck.minimizeClock(dial: false) }
+            } else {
+                CircleButton(symbolName: "minus", size: size, fill: ink.strong.opacity(0.18), symbol: ink.strong,
+                             label: "Minimize \(module.title)") { deck.setCompact(module, true) }
+            }
             CloseButton(module: module, size: size)
         }
         .padding(.top, HoverControlLayout.topInset)
@@ -81,7 +89,7 @@ struct CompactHoverControls: View {
     @Environment(\.widgetScale) private var widgetScale
 
     var body: some View {
-        let frames = CompactLayout.buttonFrames(for: module, scale: widgetScale, barWidth: hover.barWidth)
+        let frames = CompactLayout.buttonFrames(for: module, scale: widgetScale, barWidth: hover.barWidth, dial: hover.dial)
         ZStack(alignment: .topLeading) {
             button(at: frames[0]) {
                 // Opaque, so it reads on top of the digits, the bar or the flag.
@@ -91,8 +99,8 @@ struct CompactHoverControls: View {
             }
             button(at: frames[1]) { CloseButton(module: module, size: frames[1].width) }
         }
-        .frame(width: CompactLayout.size(for: module, barWidth: hover.barWidth).width,
-               height: CompactLayout.size(for: module, barWidth: hover.barWidth).height, alignment: .topLeading)
+        .frame(width: CompactLayout.size(for: module, barWidth: hover.barWidth, dial: hover.dial).width,
+               height: CompactLayout.size(for: module, barWidth: hover.barWidth, dial: hover.dial).height, alignment: .topLeading)
         .opacity(hover.isHovering ? 1 : 0)
         .allowsHitTesting(hover.isHovering)
         .animation(.easeOut(duration: 0.15), value: hover.isHovering)

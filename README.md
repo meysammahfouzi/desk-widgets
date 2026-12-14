@@ -43,7 +43,7 @@ which is a separate app.
   badge. If the STUN server does not answer, the widget says
   "WebRTC unchecked" and does not warn. This tests how your network routes UDP, not a
   particular browser, and it does not look at local (private) addresses.
-- **Compact forms.** Point at a widget and press **−** to shrink it: the Clock to a small digital
+- **Compact forms.** Point at a widget and press **−** to shrink it (the Clock has two buttons, dial and digits): the Clock to its analog dial alone or a small digital
   clock with old-style digits, the Timer to a narrow bar that fills as time passes (red and blinking when done), IP to
   the flag filling a circle (a leak keeps its red ring and badge). Point at it again to expand or close
   it. The Timer's bar docks under the Clock, as wide as it, and moves with it; drag it away to place it anywhere.

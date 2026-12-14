@@ -8,6 +8,8 @@ import Combine
 final class HoverState: ObservableObject {
     @Published var isHovering = false
     @Published var barWidth: CGFloat?
+    /// The minimized Clock shows its analog face.
+    @Published var dial = false
 }
 
 /// Reports when the mouse enters or leaves. SwiftUI's `onHover` is not enough here:
@@ -53,7 +55,7 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
 
     /// Size at 100% in the current state, including any open drop-down panels.
     private var currentBase: NSSize {
-        if isCompact { return CompactLayout.size(for: module, barWidth: hover.barWidth) }
+        if isCompact { return CompactLayout.size(for: module, barWidth: hover.barWidth, dial: hover.dial) }
         return NSSize(width: WidgetLayout.widget.width,
                       height: WidgetLayout.widget.height + WidgetLayout.trayExtra(panels: trayPanels))
     }
@@ -68,9 +70,9 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
     /// Follows the mouse entering and leaving this window.
     var hover: HoverState { container.hover }
 
-    init(module: Module, scale: CGFloat, compact: Bool) {
+    init(module: Module, scale: CGFloat, compact: Bool, dial: Bool = false) {
         self.module = module
-        let base = compact ? CompactLayout.size(for: module) : WidgetLayout.widget
+        let base = compact ? CompactLayout.size(for: module, dial: dial) : WidgetLayout.widget
         super.init(
             contentRect: NSRect(
                 origin: .zero,
@@ -91,6 +93,7 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
         isReleasedWhenClosed = false
         delegate = self
         isCompact = compact
+        hover.dial = dial
         chosenScale = scale
         allowsToolTipsWhenApplicationIsInactive = true
 
@@ -127,7 +130,7 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
         let size = glassView.bounds.size
         guard size.width > 0, size.height > 0 else { return }
         let s = scale
-        let radius = (isCompact ? CompactLayout.cornerRadius(for: module) : 24) * s
+        let radius = (isCompact ? CompactLayout.cornerRadius(for: module, dial: hover.dial) : 24) * s
         let compact = isCompact
         let widgetHeight = WidgetLayout.widget.height * s
         let trayHeight = WidgetLayout.trayHeight * s
@@ -181,10 +184,11 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
 
     /// Switches between the full and small form. The top-right corner stays put,
     /// so the button just clicked stays near the pointer.
-    func setCompact(_ compact: Bool) {
+    func setCompact(_ compact: Bool, dial: Bool = false) {
         guard compact != isCompact else { return }
         let scale = chosenScale
         isCompact = compact
+        hover.dial = dial
         hover.barWidth = nil
         trayPanels = 0
         let size = NSSize(width: currentBase.width * scale, height: currentBase.height * scale)
@@ -287,7 +291,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             .receive(on: DispatchQueue.main)
             .sink { [weak self] compact in
                 guard let self else { return }
-                for (module, panel) in self.panels { panel.setCompact(compact.contains(module)) }
+                for (module, panel) in self.panels { panel.setCompact(compact.contains(module), dial: module == .clock && self.deck.clockDial) }
                 self.updateDock()
             }
             .store(in: &cancellables)
@@ -372,7 +376,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             ?? defaults.object(forKey: "scale") as? Double ?? 1
         let scale = CGFloat(min(3, max(0.25, stored)))
 
-        let panel = FloatingPanel(module: module, scale: scale, compact: deck.compact.contains(module))
+        let panel = FloatingPanel(module: module, scale: scale, compact: deck.compact.contains(module),
+                                  dial: module == .clock && deck.clockDial)
         if module == .timer {
             panel.onUserDrag = { [weak self, weak panel] in
                 guard let self, let panel, self.deck.barIsDocked else { return }

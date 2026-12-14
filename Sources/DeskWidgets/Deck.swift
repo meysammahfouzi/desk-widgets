@@ -47,6 +47,9 @@ final class DeckState: ObservableObject {
     /// Set when the user drags the Timer's bar away from the Clock.
     @Published private(set) var barUndocked: Bool
 
+    /// Whether the minimized Clock is the analog face rather than digits.
+    @Published private(set) var clockDial: Bool
+
     private let defaults: UserDefaults
 
     init(defaults: UserDefaults = .standard) {
@@ -57,6 +60,7 @@ final class DeckState: ObservableObject {
         compact = Set((defaults.stringArray(forKey: "compactModules") ?? [])
             .compactMap(Module.init(rawValue:)))
         barUndocked = defaults.bool(forKey: "barUndocked")
+        clockDial = defaults.bool(forKey: "clockDial")
     }
 
     /// The switched-on modules, in a fixed order (top to bottom when first placed).
@@ -76,6 +80,13 @@ final class DeckState: ObservableObject {
         if on { compact.insert(module) } else { compact.remove(module) }
         defaults.set(Module.allCases.filter { compact.contains($0) }.map(\.rawValue),
                      forKey: "compactModules")
+    }
+
+    /// Minimizes the Clock to digits, or to its analog face.
+    func minimizeClock(dial: Bool) {
+        clockDial = dial
+        defaults.set(dial, forKey: "clockDial")
+        setCompact(.clock, true)
     }
 
     /// Whether the Timer's bar is attached to the Clock's window.

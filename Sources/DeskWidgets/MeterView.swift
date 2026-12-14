@@ -68,7 +68,7 @@ struct ScaledMeter: View {
     private var compact: Bool { deck.compact.contains(module) }
 
     private var baseSize: CGSize {
-        if compact { return CompactLayout.size(for: module, barWidth: window.barWidth) }
+        if compact { return CompactLayout.size(for: module, barWidth: window.barWidth, dial: window.dial) }
         return CGSize(
             width: WidgetLayout.widget.width,
             height: WidgetLayout.widget.height + WidgetLayout.trayExtra(panels: deck.panelCount(for: module))
