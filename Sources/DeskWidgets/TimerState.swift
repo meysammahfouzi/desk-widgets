@@ -28,20 +28,11 @@ final class TimerState: ObservableObject {
     private let ringFor: TimeInterval
     private let ring: @MainActor () -> Void
 
-    private let defaults: UserDefaults
-
-    /// The length last started, which the bar's start button uses.
-    var lastMinutes: Int {
-        let saved = defaults.integer(forKey: "lastTimerMinutes")
-        return saved > 0 ? saved : 5
-    }
-
     /// How many times a finished timer chimes if left alone.
     var ringCount: Int { Int((ringFor / ringEvery).rounded()) }
 
-    init(defaults: UserDefaults = .standard, ringEvery: TimeInterval = 2, ringFor: TimeInterval = 60,
+    init(ringEvery: TimeInterval = 2, ringFor: TimeInterval = 60,
          ring: @escaping @MainActor () -> Void = { TimerState.chime() }) {
-        self.defaults = defaults
         self.ringEvery = ringEvery
         self.ringFor = ringFor
         self.ring = ring
@@ -59,7 +50,6 @@ final class TimerState: ObservableObject {
     // MARK: Controls
 
     func start(minutes: Int) {
-        defaults.set(minutes, forKey: "lastTimerMinutes")
         total = TimeInterval(minutes * 60)
         beginRunning(for: total)
         requestNotificationPermission()

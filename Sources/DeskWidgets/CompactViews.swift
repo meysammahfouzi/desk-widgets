@@ -67,9 +67,7 @@ struct TimerDial: View {
         case .finished: fraction = blinkOn ? 1 : 0
         default:        fraction = timer.total > 0 ? min(1, remaining / timer.total) : 0
         }
-        // Idle shows what the Start button would count down from.
-        let time = ClockFormat.countdown(status == .idle ? Double(timer.lastMinutes * 60)
-                                         : status == .finished ? 0 : remaining)
+        let time = ClockFormat.countdown(status == .finished ? 0 : remaining)   // idle: 0:00, dimmed
         let digits = SegmentTime.width(of: time)
         return ZStack {
             GaugeWell()

@@ -46,12 +46,12 @@ enum CompactLayout {
         let centers: [CGPoint]
         switch module {
         case .clock: centers = round
-            ? [CGPoint(x: 44, y: 92), CGPoint(x: 76, y: 92)]                  // a row under the hands
+            ? [CGPoint(x: 44, y: 100), CGPoint(x: 76, y: 100)]                  // a row under the hands
             : [CGPoint(x: 166, y: 47), CGPoint(x: 166, y: 17)]                // a column on the right
         case .timer: centers = round
-            ? [CGPoint(x: 44, y: 92), CGPoint(x: 76, y: 92)]
+            ? [CGPoint(x: 44, y: 100), CGPoint(x: 76, y: 100)]
             : [CGPoint(x: end - 48, y: 16), CGPoint(x: end - 18, y: 16)]   // at the right end
-        case .ip:    centers = [CGPoint(x: 44, y: 92), CGPoint(x: 76, y: 92)]     // a row under the flag
+        case .ip:    centers = [CGPoint(x: 44, y: 100), CGPoint(x: 76, y: 100)]     // a row under the flag
         }
         return centers.map { CGRect(x: $0.x - d / 2, y: $0.y - d / 2, width: d, height: d) }
     }

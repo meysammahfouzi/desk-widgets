@@ -261,28 +261,24 @@ struct DialClockTests {
 @MainActor
 struct BarActionTests {
     @Test func eachStateOffersItsOwnButtons() {
-        #expect(TimerBarAction.actions(for: .idle) == [.start])
+        #expect(TimerBarAction.actions(for: .idle) == [.start(5), .start(10), .start(15)])
         #expect(TimerBarAction.actions(for: .running) == [.cancel, .pause, .addMinute])
         #expect(TimerBarAction.actions(for: .paused) == [.cancel, .resume])
         #expect(TimerBarAction.actions(for: .finished) == [.dismiss, .restart])
     }
 
-    @Test func startUsesTheLastLength() {
-        let defaults = UserDefaults(suiteName: "BarActionTests.\(UUID().uuidString)")!
-        let timer = TimerState(defaults: defaults)
-        #expect(timer.lastMinutes == 5)
-        timer.start(minutes: 25)
-        timer.cancel()
-        #expect(TimerState(defaults: defaults).lastMinutes == 25)
-        #expect(TimerBarAction.start.title(for: timer) == "Start 25 Min")
-        TimerBarAction.start.perform(on: timer)
+    @Test(arguments: [5, 10, 15])
+    func eachStartButtonRunsItsOwnLength(minutes: Int) {
+        let timer = quietTimer()
+        #expect(TimerBarAction.start(minutes).title(for: timer) == "Start \(minutes) Min")
+        TimerBarAction.start(minutes).perform(on: timer)
         #expect(timer.status == .running)
-        #expect(timer.total == 25 * 60)
+        #expect(timer.total == Double(minutes * 60))
         timer.cancel()
     }
 
     func quietTimer() -> TimerState {
-        TimerState(defaults: UserDefaults(suiteName: "BarActionTests.\(UUID().uuidString)")!, ring: {})
+        TimerState(ring: {})
     }
 
     @Test(arguments: [CGFloat(0.4), 1.0])
@@ -326,8 +322,10 @@ struct BarActionTests {
         #expect(idle.width == before.width)   // nothing to count down
         timer.start(minutes: 5)
         #expect(bar.hover.actions?.status == .running)
-        #expect(bar.frame.height > idle.height)
-        #expect(bar.frame.width > idle.width)
+        #expect(bar.frame.height == idle.height)   // three buttons either way
+        #expect(bar.frame.width > idle.width)      // room for the time left
+        timer.pause()
+        #expect(bar.frame.height < idle.height)    // two buttons
         timer.cancel()
         #expect(bar.hover.actions?.status == .idle)
         #expect(bar.restFrame == before)
@@ -493,7 +491,7 @@ struct IdleBarHoverTests {
     @Test(arguments: [0.4, 1.0])
     func theCornerButtonsShowOnlyWhileThePointerIsThere(scale: Double) {
         let defaults = UserDefaults(suiteName: "IdleBarHoverTests.\(UUID().uuidString)")!
-        let timer = TimerState(defaults: defaults, ring: {})
+        let timer = TimerState(ring: {})
         let deck = DeckState(defaults: defaults)
         deck.setCompact(.timer, true)
         let panel = FloatingPanel(module: .timer, scale: scale, compact: true)
@@ -703,7 +701,7 @@ struct RoundTimerTests {
     }
 
     @Test func hoveringGrowsTheWindowAndTheCircleStaysPut() {
-        let timer = TimerState(defaults: freshDefaults(), ring: {})
+        let timer = TimerState(ring: {})
         let panel = FloatingPanel(module: .timer, scale: 0.5, compact: true, round: true)
         panel.follow(timer)
         panel.isMouseDown = { false }
@@ -729,7 +727,7 @@ struct RoundTimerTests {
     }
 
     @Test func itHasTheRimAndLightsTheRingOnceStarted() {
-        let timer = TimerState(defaults: freshDefaults(), ring: {})
+        let timer = TimerState(ring: {})
         func bluePixels(_ image: NSBitmapImageRep) -> Int {
             var count = 0
             for x in 0..<image.pixelsWide {
@@ -746,5 +744,22 @@ struct RoundTimerTests {
         timer.start(minutes: 5)
         #expect(bluePixels(render(timer)) > bluePixels(idle) + 100)
         timer.cancel()
+    }
+}
+
+/// The ring of the round Timer drains towards its bottom left, so the buttons there must sit low.
+@MainActor
+struct RoundTimerButtonTests {
+    @Test(arguments: ["timer", "capsule"])
+    func theMinimizeSymbolsExist(name: String) {
+        #expect(NSImage(systemSymbolName: name, accessibilityDescription: nil) != nil)
+    }
+
+    @Test func theCornerButtonsLeaveTheLastPillInSight() {
+        // The last pill: 135° from the top, at the middle of the ring, as drawn in the 120 circle.
+        let radius = 53.5 * (112.0 - 3) / 148
+        let pill = CGPoint(x: 60 - radius * sin(.pi / 4), y: 60 + radius * cos(.pi / 4))
+        let expand = CompactLayout.buttonFrames(for: .timer, scale: 0.4, round: true)[0]
+        #expect(hypot(expand.midX - pill.x, expand.midY - pill.y) > expand.width / 2)
     }
 }

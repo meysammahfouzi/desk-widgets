@@ -1,12 +1,14 @@
 import SwiftUI
 
 /// The buttons under the Timer's bar while the mouse is over it, top to bottom.
-enum TimerBarAction: CaseIterable {
-    case start, addMinute, pause, resume, cancel, restart, dismiss
+enum TimerBarAction: Hashable {
+    /// Start a countdown of that many minutes.
+    case start(Int)
+    case addMinute, pause, resume, cancel, restart, dismiss
 
     static func actions(for status: TimerState.Status) -> [TimerBarAction] {
         switch status {
-        case .idle:     return [.start]
+        case .idle:     return [.start(5), .start(10), .start(15)]
         case .running:  return [.cancel, .pause, .addMinute]
         case .paused:   return [.cancel, .resume]
         case .finished: return [.dismiss, .restart]
@@ -16,7 +18,7 @@ enum TimerBarAction: CaseIterable {
     @MainActor
     func perform(on timer: TimerState) {
         switch self {
-        case .start:            timer.start(minutes: timer.lastMinutes)
+        case .start(let minutes): timer.start(minutes: minutes)
         case .addMinute:        timer.addMinute()
         case .pause:            timer.pause()
         case .resume:           timer.resume()
@@ -28,7 +30,7 @@ enum TimerBarAction: CaseIterable {
     @MainActor
     func title(for timer: TimerState) -> String {
         switch self {
-        case .start:     return "Start \(timer.lastMinutes) Min"
+        case .start(let minutes): return "Start \(minutes) Min"
         case .addMinute: return "+1 Min"
         case .pause:     return "Pause"
         case .resume:    return "Resume"
