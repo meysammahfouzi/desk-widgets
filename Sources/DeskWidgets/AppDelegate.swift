@@ -21,7 +21,7 @@ final class HoverState: ObservableObject {
 
 /// Reports when the mouse enters or leaves. SwiftUI's `onHover` is not enough here:
 /// the app is never active and its windows never become key, so tracking must be "always".
-private final class HoverTrackingView: NSView {
+final class HoverTrackingView: NSView {
     let hover = HoverState()
     private var area: NSTrackingArea?
 
@@ -41,6 +41,23 @@ private final class HoverTrackingView: NSView {
 
     override func mouseEntered(with event: NSEvent) { hover.isHovering = true }
     override func mouseExited(with event: NSEvent) { hover.isHovering = false }
+
+    private var pinchStart: CGFloat = 1
+    private var pinch: CGFloat = 0
+    private var pinching = false
+
+    /// Pinching on the trackpad resizes the widget, freely between 25% and 300%.
+    override func magnify(with event: NSEvent) {
+        guard let panel = window as? FloatingPanel, panel.canPinch else { return }
+        if event.phase.contains(.began) || !pinching {
+            pinching = true
+            pinchStart = panel.scale
+            pinch = 0
+        }
+        pinch += event.magnification
+        panel.setScale(PinchScale.apply(start: pinchStart, magnification: pinch), animate: false)
+        if event.phase.contains(.ended) || event.phase.contains(.cancelled) { pinch = 0; pinching = false }
+    }
 }
 
 /// Borderless, always-on-top panel that can be dragged by its background
@@ -98,6 +115,9 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
     /// Holds the blur layer at the back and the SwiftUI widget in front.
     /// (The blur layer is hidden when glass is off, so it must not be the parent of the widget.)
     private let container = HoverTrackingView()
+
+    /// The magnifier pill that appears above this widget while the pointer is over it.
+    var magnifier: MagnifierPanel?
 
     /// Follows the mouse entering and leaving this window.
     var hover: HoverState { container.hover }
@@ -254,7 +274,8 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
     private func move(to newFrame: NSRect) {
         isAdjusting = true
         // A docked bar is moved along with its parent, and must stay where it is.
-        let docked = (childWindows ?? []).map { ($0, $0.frame.origin) }
+        // (The magnifier pill is a child too, but it is meant to move along.)
+        let docked = (childWindows ?? []).filter { $0 is FloatingPanel }.map { ($0, $0.frame.origin) }
         setFrame(newFrame, display: true)
         docked.forEach { $0.0.setFrameOrigin($0.1) }
         isAdjusting = false
@@ -339,6 +360,9 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
         let width = min(max(frameSize.width, base.width * 0.25), base.width * 3)
         return NSSize(width: width, height: width * base.height / base.width)
     }
+
+    /// Whether pinching may resize this window: not a Timer bar docked to the Clock, which takes the Clock's size.
+    var canPinch: Bool { !(module == .timer && isCompact && hover.barWidth != nil) }
 
     /// Current size as a multiple of the base size (1 = 100%).
     var scale: CGFloat {
@@ -503,7 +527,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         for (module, panel) in panels where !deck.enabled.contains(module) {
             // A closing window must not take a docked one with it.
             undock(panel)
-            panel.childWindows?.forEach { undock($0) }
+            panel.childWindows?.filter { $0 is FloatingPanel }.forEach { undock($0) }
             panels[module] = nil
             fadeOutAndClose(panel)
         }
@@ -604,6 +628,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         )
         hosting.sizingOptions = []   // the window decides the size, not the SwiftUI content
         panel.install(content: hosting)
+        panel.magnifier = MagnifierPanel(owner: panel)
 
         // Restore the last position, or start stacked under the other widgets in the top-right corner.
         let name = "DeskWidgetsPanel.\(module.rawValue)"

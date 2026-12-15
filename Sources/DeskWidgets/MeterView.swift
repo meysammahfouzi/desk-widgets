@@ -81,8 +81,6 @@ struct ScaledMeter: View {
         NSApp.windows.compactMap { $0 as? FloatingPanel }.first { $0.module == module }
     }
 
-    private let sizes: [Double] = [0.3, 0.4, 0.5, 0.75, 1.0, 1.25, 1.5, 2.0]
-
     var body: some View {
         GeometryReader { geo in
             let scale = max(geo.size.width / baseSize.width, 0.01)
@@ -112,7 +110,7 @@ struct ScaledMeter: View {
                 .contextMenu {
                     // A docked bar takes its size from the Clock.
                     if !(module == .timer && deck.barIsDocked) { Menu("Size") {
-                        ForEach(sizes, id: \.self) { size in
+                        ForEach(SizeSteps.steps, id: \.self) { size in
                             // A Toggle shows the native checkmark next to the current size.
                             Toggle("\(Int(size * 100))%", isOn: Binding(
                                 get: { abs(Double(scale) - size) < 0.02 },
