@@ -21,7 +21,7 @@ overshoot more. The starting size is in `Reveal.body`, the stagger in `RevealTim
 | What | `order` | Comes from |
 | --- | --- | --- |
 | Corner buttons of a full widget | cross first, then leftwards | 8 pt below |
-| Magnifier pill (both buttons, centre of every widget but a docked bar) | 0 | 8 pt below |
+| Magnifier pill (its own window above the widget, under it at the top of the screen; none for a docked bar) | 0 | 10 pt towards the widget |
 | Expand and close on a small widget | expand 0, close 1 | 8 pt below |
 | Refresh on the small flag circle | 2 | 8 pt above |
 | Text buttons of the minimized Timer | the one nearest the Timer first | 14 pt towards the Timer |

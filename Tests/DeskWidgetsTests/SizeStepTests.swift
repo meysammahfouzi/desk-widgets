@@ -33,20 +33,26 @@ struct SizeStepTests {
     }
 }
 
-struct MagnifierSizeTests {
-    @Test func pillIsBigAndGrowsOnASmallWidget() {
-        #expect(MagnifierControls.height(scale: 1, formHeight: 176) == 34)
-        #expect(MagnifierControls.height(scale: 0.3, formHeight: 176) == 44)
+struct MagnifierPlacementTests {
+    private let screen = NSRect(x: 0, y: 0, width: 1000, height: 800)
+
+    @Test func pillSitsOverTheWidgetsLeftEdge() {
+        let widget = NSRect(x: 300, y: 300, width: 338, height: 176)
+        let spot = MagnifierLayout.placement(widget: widget, rest: widget, visible: screen)
+        #expect(!spot.below)
+        #expect(spot.origin.y == widget.maxY)   // touches, never overlaps
+        #expect(spot.origin.x + MagnifierLayout.margin == widget.minX + MagnifierLayout.inset)
     }
 
-    @Test func pillFitsTheTimerBar() {
-        #expect(MagnifierControls.height(scale: 1, formHeight: 32) <= 32 * 0.8)
+    @Test func pillGoesUnderAWidgetAtTheTopOfTheScreen() {
+        let widget = NSRect(x: 300, y: 800 - 176, width: 338, height: 176)
+        let spot = MagnifierLayout.placement(widget: widget, rest: widget, visible: screen)
+        #expect(spot.below)
+        #expect(spot.origin.y + MagnifierLayout.panelSize.height == widget.minY)
     }
 
-    /// Between the circle forms' top button row (the flag's refresh) and their bottom row.
-    @Test func pillStaysClearOfTheCircleButtons() {
-        let h = MagnifierControls.height(scale: 0.3, formHeight: 120)
-        #expect(60 - h / 2 >= 28 + 13)
-        #expect(60 + h / 2 <= 100 - 13)
+    @Test func pillStaysOnTheScreen() {
+        let widget = NSRect(x: -20, y: 300, width: 338, height: 176)
+        #expect(MagnifierLayout.placement(widget: widget, rest: widget, visible: screen).origin.x == 0)
     }
 }

@@ -21,7 +21,7 @@ final class HoverState: ObservableObject {
 
 /// Reports when the mouse enters or leaves. SwiftUI's `onHover` is not enough here:
 /// the app is never active and its windows never become key, so tracking must be "always".
-private final class HoverTrackingView: NSView {
+final class HoverTrackingView: NSView {
     let hover = HoverState()
     private var area: NSTrackingArea?
 
@@ -115,6 +115,9 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
     /// Holds the blur layer at the back and the SwiftUI widget in front.
     /// (The blur layer is hidden when glass is off, so it must not be the parent of the widget.)
     private let container = HoverTrackingView()
+
+    /// The magnifier pill that appears above this widget while the pointer is over it.
+    var magnifier: MagnifierPanel?
 
     /// Follows the mouse entering and leaving this window.
     var hover: HoverState { container.hover }
@@ -624,6 +627,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         )
         hosting.sizingOptions = []   // the window decides the size, not the SwiftUI content
         panel.install(content: hosting)
+        panel.magnifier = MagnifierPanel(owner: panel)
 
         // Restore the last position, or start stacked under the other widgets in the top-right corner.
         let name = "DeskWidgetsPanel.\(module.rawValue)"
