@@ -4,6 +4,10 @@ Hand-written, grouped under **Feature** / **Bug fix** / **Improvement**. Newest 
 
 ## [Unreleased]
 
+### Feature
+
+- Magnifier buttons in the top-left corner of a full widget step its size up or down through the Size menu's sizes, and pinching on a trackpad resizes any widget (including the small forms) freely between 25% and 300%. A Timer bar docked to the Clock keeps taking the Clock's size (#25).
+
 ## 1.5.0 - 2026-12-14
 
 ### Bug fix

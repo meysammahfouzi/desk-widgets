@@ -41,6 +41,23 @@ private final class HoverTrackingView: NSView {
 
     override func mouseEntered(with event: NSEvent) { hover.isHovering = true }
     override func mouseExited(with event: NSEvent) { hover.isHovering = false }
+
+    private var pinchStart: CGFloat = 1
+    private var pinch: CGFloat = 0
+    private var pinching = false
+
+    /// Pinching on the trackpad resizes the widget, freely between 25% and 300%.
+    override func magnify(with event: NSEvent) {
+        guard let panel = window as? FloatingPanel, panel.canPinch else { return }
+        if event.phase.contains(.began) || !pinching {
+            pinching = true
+            pinchStart = panel.scale
+            pinch = 0
+        }
+        pinch += event.magnification
+        panel.setScale(PinchScale.apply(start: pinchStart, magnification: pinch), animate: false)
+        if event.phase.contains(.ended) || event.phase.contains(.cancelled) { pinch = 0; pinching = false }
+    }
 }
 
 /// Borderless, always-on-top panel that can be dragged by its background
@@ -339,6 +356,9 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
         let width = min(max(frameSize.width, base.width * 0.25), base.width * 3)
         return NSSize(width: width, height: width * base.height / base.width)
     }
+
+    /// Whether pinching may resize this window: not a Timer bar docked to the Clock, which takes the Clock's size.
+    var canPinch: Bool { !(module == .timer && isCompact && hover.barWidth != nil) }
 
     /// Current size as a multiple of the base size (1 = 100%).
     var scale: CGFloat {

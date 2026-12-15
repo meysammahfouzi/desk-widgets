@@ -55,6 +55,40 @@ struct HoverControls: View {
     }
 }
 
+/// The two magnifier buttons in a full widget's top-left corner: the next smaller and the next larger
+/// size of the Size menu. Resizing keeps the top-left corner fixed, so the pointer stays on the button.
+struct MagnifierControls: View {
+    let scale: CGFloat
+    let resize: (Double) -> Void
+
+    @EnvironmentObject private var hover: HoverState
+    @EnvironmentObject private var settings: AppSettings
+    @Environment(\.colorScheme) private var scheme
+
+    private var ink: Ink { .current(glass: settings.glass, scheme: scheme) }
+
+    var body: some View {
+        let size = HoverControlLayout.diameter(scale: scale)
+        let smaller = SizeSteps.previous(before: Double(scale))
+        let larger = SizeSteps.next(after: Double(scale))
+        HStack(spacing: HoverControlLayout.spacing) {
+            CircleButton(symbolName: "minus.magnifyingglass", size: size, fill: ink.strong.opacity(0.18),
+                         symbol: ink.strong, label: "Smaller") { if let smaller { resize(smaller) } }
+                .opacity(smaller == nil ? 0.35 : 1)
+                .disabled(smaller == nil)
+                .reveal(hover.isHovering, order: 1)
+            CircleButton(symbolName: "plus.magnifyingglass", size: size, fill: ink.strong.opacity(0.18),
+                         symbol: ink.strong, label: "Larger") { if let larger { resize(larger) } }
+                .opacity(larger == nil ? 0.35 : 1)
+                .disabled(larger == nil)
+                .reveal(hover.isHovering)
+        }
+        .padding(.top, HoverControlLayout.topInset)
+        .padding(.leading, HoverControlLayout.leadingInset)
+        .allowsHitTesting(hover.isHovering)
+    }
+}
+
 /// A round button with a symbol on it.
 struct CircleButton: View {
     let symbolName: String
@@ -149,6 +183,7 @@ struct CompactHoverControls: View {
 enum HoverControlLayout {
     static let topInset: CGFloat = 8
     static let trailingInset: CGFloat = 10
+    static let leadingInset: CGFloat = 10
     static let spacing: CGFloat = 6
 
     /// 20 pt, growing on a small widget so it stays clickable, but never so far that it
