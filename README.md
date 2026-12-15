@@ -56,7 +56,7 @@ which is a separate app.
   back the next time you start it. You can also right-click and use **Modules**.
 - **Closed means stopped.** Closing the Timer cancels its countdown, without asking, so it never
   rings later. Closing the IP widget stops its network lookups.
-- **Resizable** per widget from 30% to 200% in the right-click menu, by dragging an edge, with the magnifier buttons that appear in a full widget's top-left corner on hover, or by pinching on a trackpad (any widget, free from 25% to 300%).
+- **Resizable** per widget from 30% to 200% in the right-click menu, by dragging an edge, with the magnifier pill that appears in the middle of a widget on hover, or by pinching on a trackpad (any widget, free from 25% to 300%).
 - **Glass background** (optional). A blurred, semi-transparent panel that follows your light or
   dark appearance setting.
 - **No Dock icon, no menu bar item.** Everything is on the widgets and in their right-click menu.

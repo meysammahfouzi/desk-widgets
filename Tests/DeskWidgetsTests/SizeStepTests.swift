@@ -32,3 +32,21 @@ struct SizeStepTests {
         #expect(PinchScale.apply(start: 0.3, magnification: -0.9) == 0.25)
     }
 }
+
+struct MagnifierSizeTests {
+    @Test func pillIsBigAndGrowsOnASmallWidget() {
+        #expect(MagnifierControls.height(scale: 1, formHeight: 176) == 34)
+        #expect(MagnifierControls.height(scale: 0.3, formHeight: 176) == 44)
+    }
+
+    @Test func pillFitsTheTimerBar() {
+        #expect(MagnifierControls.height(scale: 1, formHeight: 32) <= 32 * 0.8)
+    }
+
+    /// Between the circle forms' top button row (the flag's refresh) and their bottom row.
+    @Test func pillStaysClearOfTheCircleButtons() {
+        let h = MagnifierControls.height(scale: 0.3, formHeight: 120)
+        #expect(60 - h / 2 >= 28 + 13)
+        #expect(60 + h / 2 <= 100 - 13)
+    }
+}

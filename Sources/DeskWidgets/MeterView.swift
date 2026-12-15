@@ -81,6 +81,13 @@ struct ScaledMeter: View {
         NSApp.windows.compactMap { $0 as? FloatingPanel }.first { $0.module == module }
     }
 
+    /// The magnifier pill. A docked Timer bar takes its size from the Clock, so it has none.
+    @ViewBuilder private func magnifier(formHeight: CGFloat) -> some View {
+        if !(module == .timer && deck.barIsDocked) {
+            MagnifierControls(formHeight: formHeight) { panel?.setScale(CGFloat($0)) }
+        }
+    }
+
     var body: some View {
         GeometryReader { geo in
             let scale = max(geo.size.width / baseSize.width, 0.01)
@@ -92,18 +99,16 @@ struct ScaledMeter: View {
                         }
                         CompactView(module: module)
                             .overlay(alignment: .topLeading) { CompactHoverControls(module: module) }
+                            .overlay(alignment: .center) {
+                                magnifier(formHeight: CompactLayout.size(for: module, barWidth: window.barWidth, round: window.round).height)
+                            }
                             .offset(x: window.actions?.bar.minX ?? 0, y: window.actions?.bar.minY ?? 0)
                     }
                 } else {
                     MeterView(module: module)
                         .frame(width: WidgetLayout.widget.width, height: WidgetLayout.widget.height)
                         .overlay(alignment: .topTrailing) { HoverControls(module: module) }
-                        .overlay(alignment: .topLeading) {
-                            // A docked bar takes its size from the Clock.
-                            if !(module == .timer && deck.barIsDocked) {
-                                MagnifierControls(scale: scale) { panel?.setScale(CGFloat($0)) }
-                            }
-                        }
+                        .overlay(alignment: .center) { magnifier(formHeight: WidgetLayout.widget.height) }
                 }
                 if deck.panelCount(for: module) > 0 {
                     DrawerView(module: module)

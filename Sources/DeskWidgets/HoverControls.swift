@@ -55,20 +55,27 @@ struct HoverControls: View {
     }
 }
 
-/// The two magnifier buttons in a full widget's top-left corner: the next smaller and the next larger
-/// size of the Size menu. Resizing keeps the top-left corner fixed, so the pointer stays on the button.
+/// The magnifier pill in the middle of a widget, full or small: the next smaller and the next larger
+/// size of the Size menu. Resizing keeps the top-left corner fixed, so the pointer drifts only by the
+/// size change; the pill is opaque so it reads on top of the dial, the digits, the bar or the flag.
 struct MagnifierControls: View {
-    let scale: CGFloat
+    /// Height of the widget form it sits on, at 100%.
+    let formHeight: CGFloat
     let resize: (Double) -> Void
 
     @EnvironmentObject private var hover: HoverState
-    @EnvironmentObject private var settings: AppSettings
-    @Environment(\.colorScheme) private var scheme
+    @Environment(\.widgetScale) private var scale
 
-    private var ink: Ink { .current(glass: settings.glass, scheme: scheme) }
+    private let fill = Color(hex: 0xC3D2E0)
+    private let symbol = Color(hex: 0x10202F)
+
+    /// Big enough to click, growing on a small widget, but never taller than the form it sits on.
+    static func height(scale: CGFloat, formHeight: CGFloat) -> CGFloat {
+        min(formHeight * 0.8, min(44, max(34, 16 / max(scale, 0.01))))
+    }
 
     var body: some View {
-        let size = HoverControlLayout.diameter(scale: scale)
+        let size = Self.height(scale: scale, formHeight: formHeight)
         let smaller = SizeSteps.previous(before: Double(scale))
         let larger = SizeSteps.next(after: Double(scale))
         // One joined pill with a divider, like Android's zoom controls: smaller on the left, larger on the right.
@@ -76,25 +83,23 @@ struct MagnifierControls: View {
             half("minus.magnifyingglass", label: "Smaller", size: size, enabled: smaller != nil) {
                 if let smaller { resize(smaller) }
             }
-            Rectangle().fill(ink.strong.opacity(0.3)).frame(width: 1, height: size * 0.6)
+            Rectangle().fill(symbol.opacity(0.3)).frame(width: 1, height: size * 0.6)
             half("plus.magnifyingglass", label: "Larger", size: size, enabled: larger != nil) {
                 if let larger { resize(larger) }
             }
         }
-        .background(Capsule().fill(ink.strong.opacity(0.18)).shadow(color: .black.opacity(0.35), radius: 2))
+        .background(Capsule().fill(fill).shadow(color: .black.opacity(0.35), radius: 2))
         .reveal(hover.isHovering)
-        .padding(.top, HoverControlLayout.topInset)
-        .padding(.leading, HoverControlLayout.leadingInset)
         .allowsHitTesting(hover.isHovering)
     }
 
-    private func half(_ symbol: String, label: String, size: CGFloat, enabled: Bool,
+    private func half(_ name: String, label: String, size: CGFloat, enabled: Bool,
                       action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: symbol)
-                .font(.system(size: size * 0.6, weight: .bold))
-                .foregroundColor(ink.strong)
-                .frame(width: size * 1.1, height: size)
+            Image(systemName: name)
+                .font(.system(size: size * 0.55, weight: .bold))
+                .foregroundColor(symbol)
+                .frame(width: size * 1.15, height: size)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -199,7 +204,6 @@ struct CompactHoverControls: View {
 enum HoverControlLayout {
     static let topInset: CGFloat = 8
     static let trailingInset: CGFloat = 10
-    static let leadingInset: CGFloat = 10
     static let spacing: CGFloat = 6
 
     /// 20 pt, growing on a small widget so it stays clickable, but never so far that it
