@@ -71,7 +71,9 @@ struct MagnifierControls: View {
 
     /// Big enough to click, growing on a small widget, but never taller than the form it sits on.
     static func height(scale: CGFloat, formHeight: CGFloat) -> CGFloat {
-        min(formHeight * 0.8, min(44, max(34, 16 / max(scale, 0.01))))
+        // The 120 pt circles have a button row above and below the middle, which caps the pill at 36 pt.
+        let cap: CGFloat = formHeight > 64 && formHeight <= 120 ? 36 : 44
+        return min(formHeight * 0.8, min(cap, max(34, 16 / max(scale, 0.01))))
     }
 
     var body: some View {
