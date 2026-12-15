@@ -100,7 +100,10 @@ final class MagnifierPanel: NSPanel {
             owner?.setScale(CGFloat(size))
         })
         hosting.sizingOptions = []
-        hosting.frame = NSRect(origin: .zero, size: MagnifierLayout.panelSize)
+        // The container gets its size first: made to fit a zero-sized parent, the autoresizing
+        // would double the hosting view and push the pill out of the window.
+        tracking.frame = NSRect(origin: .zero, size: MagnifierLayout.panelSize)
+        hosting.frame = tracking.bounds
         hosting.autoresizingMask = [.width, .height]
         tracking.addSubview(hosting)
         contentView = tracking

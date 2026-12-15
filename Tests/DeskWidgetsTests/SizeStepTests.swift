@@ -56,3 +56,21 @@ struct MagnifierPlacementTests {
         #expect(MagnifierLayout.placement(widget: widget, rest: widget, visible: screen).origin.x == 0)
     }
 }
+
+@MainActor
+struct MagnifierPanelTests {
+    @Test func theWindowIsAsBigAsThePillAndSitsOnTheWidget() {
+        let owner = FloatingPanel(module: .clock, scale: 0.8, compact: false)
+        owner.setFrameOrigin(NSPoint(x: 300, y: 200))
+        let pill = MagnifierPanel(owner: owner)
+        owner.isVisible ? () : owner.orderFrontRegardless()
+        owner.hover.isHovering = true
+        #expect(pill.frame.size == MagnifierLayout.panelSize)
+        #expect(pill.frame.minY == owner.frame.maxY)
+        #expect(pill.frame.minX == owner.frame.minX + MagnifierLayout.inset - MagnifierLayout.margin)
+        let content = pill.contentView!
+        #expect(content.bounds.size == MagnifierLayout.panelSize)
+        #expect(content.subviews.first?.frame == content.bounds)   // the pill is not pushed out of the window
+        owner.close()
+    }
+}
