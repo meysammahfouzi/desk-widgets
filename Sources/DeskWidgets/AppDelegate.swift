@@ -274,7 +274,8 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
     private func move(to newFrame: NSRect) {
         isAdjusting = true
         // A docked bar is moved along with its parent, and must stay where it is.
-        let docked = (childWindows ?? []).map { ($0, $0.frame.origin) }
+        // (The magnifier pill is a child too, but it is meant to move along.)
+        let docked = (childWindows ?? []).filter { $0 is FloatingPanel }.map { ($0, $0.frame.origin) }
         setFrame(newFrame, display: true)
         docked.forEach { $0.0.setFrameOrigin($0.1) }
         isAdjusting = false
@@ -526,7 +527,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         for (module, panel) in panels where !deck.enabled.contains(module) {
             // A closing window must not take a docked one with it.
             undock(panel)
-            panel.childWindows?.forEach { undock($0) }
+            panel.childWindows?.filter { $0 is FloatingPanel }.forEach { undock($0) }
             panels[module] = nil
             fadeOutAndClose(panel)
         }

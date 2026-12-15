@@ -74,3 +74,19 @@ struct MagnifierPanelTests {
         owner.close()
     }
 }
+
+@MainActor
+struct MagnifierFollowTests {
+    @Test func thePillMovesWithTheWidgetInTheSameStep() {
+        let owner = FloatingPanel(module: .clock, scale: 0.8, compact: false)
+        owner.setFrameOrigin(NSPoint(x: 300, y: 200))
+        owner.orderFrontRegardless()
+        let pill = MagnifierPanel(owner: owner)
+        owner.hover.isHovering = true
+        #expect(pill.parent === owner)
+        let before = pill.frame.origin
+        owner.setFrameOrigin(NSPoint(x: 340, y: 230))   // no notification has been handled yet
+        #expect(pill.frame.origin == NSPoint(x: before.x + 40, y: before.y + 30))
+        owner.close()
+    }
+}

@@ -135,13 +135,15 @@ final class MagnifierPanel: NSPanel {
         if wanted {
             guard allowed else { return }
             place()
+            // A child window moves in the same step as the widget, so the pill never trails behind a drag.
+            if parent == nil { owner?.addChildWindow(self, ordered: .above) }
             orderFrontRegardless()
             model.visible = true
         } else {
             let wait = DispatchWorkItem { [weak self] in
                 guard let self else { return }
                 self.model.visible = false
-                let close = DispatchWorkItem { [weak self] in self?.orderOut(nil) }
+                let close = DispatchWorkItem { [weak self] in self?.detach() }
                 self.pending = close
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.25, execute: close)
             }
@@ -168,6 +170,11 @@ final class MagnifierPanel: NSPanel {
     private func dismiss() {
         pending?.cancel()
         model.visible = false
+        detach()
+    }
+
+    private func detach() {
+        parent?.removeChildWindow(self)
         orderOut(nil)
     }
 }
