@@ -71,21 +71,37 @@ struct MagnifierControls: View {
         let size = HoverControlLayout.diameter(scale: scale)
         let smaller = SizeSteps.previous(before: Double(scale))
         let larger = SizeSteps.next(after: Double(scale))
-        HStack(spacing: HoverControlLayout.spacing) {
-            CircleButton(symbolName: "minus.magnifyingglass", size: size, fill: ink.strong.opacity(0.18),
-                         symbol: ink.strong, label: "Smaller") { if let smaller { resize(smaller) } }
-                .opacity(smaller == nil ? 0.35 : 1)
-                .disabled(smaller == nil)
-                .reveal(hover.isHovering, order: 1)
-            CircleButton(symbolName: "plus.magnifyingglass", size: size, fill: ink.strong.opacity(0.18),
-                         symbol: ink.strong, label: "Larger") { if let larger { resize(larger) } }
-                .opacity(larger == nil ? 0.35 : 1)
-                .disabled(larger == nil)
-                .reveal(hover.isHovering)
+        // One joined pill with a divider, like Android's zoom controls: smaller on the left, larger on the right.
+        HStack(spacing: 0) {
+            half("minus.magnifyingglass", label: "Smaller", size: size, enabled: smaller != nil) {
+                if let smaller { resize(smaller) }
+            }
+            Rectangle().fill(ink.strong.opacity(0.3)).frame(width: 1, height: size * 0.6)
+            half("plus.magnifyingglass", label: "Larger", size: size, enabled: larger != nil) {
+                if let larger { resize(larger) }
+            }
         }
+        .background(Capsule().fill(ink.strong.opacity(0.18)).shadow(color: .black.opacity(0.35), radius: 2))
+        .reveal(hover.isHovering)
         .padding(.top, HoverControlLayout.topInset)
         .padding(.leading, HoverControlLayout.leadingInset)
         .allowsHitTesting(hover.isHovering)
+    }
+
+    private func half(_ symbol: String, label: String, size: CGFloat, enabled: Bool,
+                      action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: size * 0.6, weight: .bold))
+                .foregroundColor(ink.strong)
+                .frame(width: size * 1.1, height: size)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .opacity(enabled ? 1 : 0.35)
+        .disabled(!enabled)
+        .help(label)
+        .accessibilityLabel(label)
     }
 }
 
