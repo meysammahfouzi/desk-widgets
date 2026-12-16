@@ -5,6 +5,7 @@ enum Module: String, CaseIterable, Identifiable {
     case clock
     case timer
     case ip
+    case pomodoro
 
     var id: String { rawValue }
 
@@ -13,6 +14,7 @@ enum Module: String, CaseIterable, Identifiable {
         case .clock: return "Clock"
         case .timer: return "Timer"
         case .ip: return "IP"
+        case .pomodoro: return "Pomodoro"
         }
     }
 
@@ -22,6 +24,7 @@ enum Module: String, CaseIterable, Identifiable {
         case .clock: return "clock"
         case .timer: return "timer"
         case .ip: return "globe"
+        case .pomodoro: return "hourglass"
         }
     }
 
@@ -29,7 +32,7 @@ enum Module: String, CaseIterable, Identifiable {
     var panelCount: Int {
         switch self {
         case .clock: return 1   // time zones (no way to open it yet)
-        case .timer: return 0
+        case .timer, .pomodoro: return 0
         case .ip: return 1      // public IP vs WebRTC IP
         }
     }
@@ -135,10 +138,11 @@ final class DeckState: ObservableObject {
     }
 }
 
-/// A closed widget is stopped, not just hidden: a closed Timer is cancelled (so it never chimes later),
-/// and the IP lookups run only while the IP widget is open. (The Clock has nothing in the background.)
+/// A closed widget is stopped, not just hidden: a closed Timer or Pomodoro is cancelled (so it never
+/// chimes later), and the IP lookups run only while the IP widget is open. (The Clock has nothing in the background.)
 @MainActor
-func syncActivity(enabled: Set<Module>, timer: TimerState, ip: IPState) {
+func syncActivity(enabled: Set<Module>, timer: TimerState, ip: IPState, pomodoro: PomodoroState) {
     if !enabled.contains(.timer) { timer.cancel() }
+    if !enabled.contains(.pomodoro) { pomodoro.stop() }
     if enabled.contains(.ip) { ip.start() } else { ip.stop() }
 }

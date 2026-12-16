@@ -63,6 +63,7 @@ struct ScaledMeter: View {
     let module: Module
     @EnvironmentObject var settings: AppSettings
     @EnvironmentObject var deck: DeckState
+    @EnvironmentObject private var pomodoro: PomodoroState
     @EnvironmentObject private var window: HoverState
 
     private var compact: Bool { deck.compact.contains(module) }
@@ -120,6 +121,16 @@ struct ScaledMeter: View {
                             ))
                         }
                     } }
+                    if module == .pomodoro {
+                        Menu("Pomodoro") {
+                            choices("Focus", PomodoroState.Choices.focus, unit: " min", $pomodoro.focusMinutes)
+                            choices("Short break", PomodoroState.Choices.shortBreak, unit: " min",
+                                    $pomodoro.shortBreakMinutes)
+                            choices("Long break", PomodoroState.Choices.longBreak, unit: " min",
+                                    $pomodoro.longBreakMinutes)
+                            choices("Rounds", PomodoroState.Choices.rounds, unit: "", $pomodoro.rounds)
+                        }
+                    }
                     if Module.allCases.count > 1 {
                         Menu("Modules") {
                             ForEach(Module.allCases) { module in
@@ -136,6 +147,18 @@ struct ScaledMeter: View {
                 }
         }
     }
+
+    /// A submenu of numbers with a checkmark next to the current one.
+    private func choices(_ title: String, _ values: [Int], unit: String, _ selection: Binding<Int>) -> some View {
+        Menu(title) {
+            ForEach(values, id: \.self) { value in
+                Toggle("\(value)\(unit)", isOn: Binding(
+                    get: { selection.wrappedValue == value },
+                    set: { _ in selection.wrappedValue = value }
+                ))
+            }
+        }
+    }
 }
 
 /// One widget: a rounded panel showing a module.
@@ -148,6 +171,7 @@ struct MeterView: View {
             case .clock: ClockFace()
             case .timer: TimerFace()
             case .ip: IPFace()
+            case .pomodoro: PomodoroFace()
             }
         }
         .padding(14)
@@ -321,7 +345,7 @@ struct DrawerView: View {
     var body: some View {
         switch module {
         case .clock: ZonesPanel()
-        case .timer: EmptyView()
+        case .timer, .pomodoro: EmptyView()
         case .ip: IPPanel()
         }
     }

@@ -477,6 +477,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let deck = DeckState()
     private let timerState = TimerState()
     private let ipState = IPState()
+    private let pomodoroState = PomodoroState()
     /// One floating window per switched-on module.
     private var panels: [Module: FloatingPanel] = [:]
     private var cancellables = Set<AnyCancellable>()
@@ -526,7 +527,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// Makes the set of open windows match the switched-on modules, and stops what was closed.
     private func syncPanels(animate: Bool = true) {
-        syncActivity(enabled: deck.enabled, timer: timerState, ip: ipState)
+        syncActivity(enabled: deck.enabled, timer: timerState, ip: ipState, pomodoro: pomodoroState)
         for (module, panel) in panels where !deck.enabled.contains(module) {
             // A closing window must not take a docked one with it.
             undock(panel)
@@ -617,7 +618,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             rootView: ScaledMeter(module: module)
                 .environmentObject(settings)
                 .environmentObject(deck)
-                .environmentObject(timerState)
+                // The Pomodoro's views count down on a timer of their own.
+                .environmentObject(module == .pomodoro ? pomodoroState.timer : timerState)
+                .environmentObject(pomodoroState)
                 .environmentObject(ipState)
                 .environmentObject(panel.hover)
         )

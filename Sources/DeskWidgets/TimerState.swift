@@ -13,6 +13,8 @@ final class TimerState: ObservableObject {
     }
     /// Told once the new status is in place, for the window that sizes itself by it.
     var onStatusChange: ((Status) -> Void)?
+    /// When set, it is told that the countdown ended, in place of the alarm and the notification.
+    var onFinish: (() -> Void)?
     /// Length of the current timer, including any minutes added.
     @Published private(set) var total: TimeInterval = 0
     /// When a running timer ends.
@@ -122,6 +124,7 @@ final class TimerState: ObservableObject {
         finishTimer = nil
         endDate = nil
         status = .finished
+        if let onFinish { return onFinish() }
         playAlert()
         sendNotification()
     }
@@ -146,7 +149,7 @@ final class TimerState: ObservableObject {
 
     private static let sound = NSSound(named: NSSound.Name("Glass"))
 
-    private static func chime() {
+    static func chime() {
         guard let sound else { return NSSound.beep() }
         sound.stop()   // a sound that is still playing ignores play()
         sound.play()
@@ -162,10 +165,14 @@ final class TimerState: ObservableObject {
     }
 
     private func sendNotification() {
-        guard canNotify else { return }
+        Self.notify(title: "Timer finished", body: "\(Int(total / 60)) min are up.")
+    }
+
+    static func notify(title: String, body: String) {
+        guard Bundle.main.bundleIdentifier != nil else { return }
         let content = UNMutableNotificationContent()
-        content.title = "Timer finished"
-        content.body = "\(Int(total / 60)) min are up."
+        content.title = title
+        content.body = body
         let request = UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil)
         UNUserNotificationCenter.current().add(request)
     }

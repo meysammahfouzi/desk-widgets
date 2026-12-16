@@ -14,6 +14,7 @@ struct CompactView: View {
             case .timer:
                 if window.round { TimerDial() } else { TimerProgressBar() }
             case .ip: IPBadge()
+            case .pomodoro: PomodoroDial()
             }
         }
         .frame(width: size.width, height: size.height)
@@ -45,6 +46,11 @@ struct DialClock: View {
 /// The Timer in the dial's circle: the full Timer's ring, with the time left in the middle.
 /// The last lit pill blinks while it runs; all of them blink when it is done.
 struct TimerDial: View {
+    /// A small line under the time.
+    var caption: String? = nil
+    /// What to show, dimmed, while there is no countdown.
+    var idleSeconds: TimeInterval = 0
+
     @EnvironmentObject var timer: TimerState
 
     var body: some View {
@@ -69,7 +75,7 @@ struct TimerDial: View {
         case .finished: fraction = blinkOn ? 1 : 0
         default:        fraction = timer.total > 0 ? min(1, remaining / timer.total) : 0
         }
-        let time = ClockFormat.countdown(status == .finished ? 0 : remaining)   // idle: 0:00, dimmed
+        let time = ClockFormat.countdown(status == .finished ? 0 : status == .idle ? idleSeconds : remaining)
         let digits = SegmentTime.width(of: time)
         return ZStack {
             GaugeWell()
@@ -80,10 +86,16 @@ struct TimerDial: View {
                 .fixedSize()
                 .scaleEffect(min(0.72, 82 / digits))
                 .opacity(status == .idle ? 0.45 : 1)
+            if let caption {
+                Text(caption)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundColor(Color(hex: 0xC3D2E0))
+                    .offset(y: 26)
+            }
         }
         .frame(width: 148, height: 148)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Timer \(time)")
+        .accessibilityLabel([caption.map { "Pomodoro \($0)" } ?? "Timer", time].joined(separator: " "))
     }
 }
 
