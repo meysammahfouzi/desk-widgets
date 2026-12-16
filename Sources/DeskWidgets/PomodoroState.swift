@@ -54,6 +54,7 @@ final class PomodoroState: ObservableObject {
     private let notify: @MainActor (_ title: String, _ body: String) -> Void
 
     init(defaults: UserDefaults = .standard,
+         timer: TimerState? = nil,
          now: @escaping () -> Date = { Date() },
          chime: @escaping @MainActor () -> Void = { TimerState.chime() },
          notify: @escaping @MainActor (String, String) -> Void = { TimerState.notify(title: $0, body: $1) }) {
@@ -68,8 +69,8 @@ final class PomodoroState: ObservableObject {
         shortBreakMinutes = saved(Key.shortBreak, or: 5)
         longBreakMinutes = saved(Key.longBreak, or: 15)
         rounds = saved(Key.rounds, or: 4)
-        timer = TimerState()
-        timer.onFinish = { [weak self] in self?.phaseEnded() }
+        self.timer = timer ?? TimerState()
+        self.timer.onFinish = { [weak self] in self?.phaseEnded() }
     }
 
     /// `round`, kept within the total if that was lowered during a cycle.

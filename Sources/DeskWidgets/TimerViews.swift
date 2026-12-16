@@ -75,7 +75,7 @@ struct TimerRing: View {
 
             if let caption {
                 Text(caption)
-                    .font(.system(size: legibleSize(12, scale: widgetScale, cap: 20), weight: .semibold))
+                    .font(.system(size: legibleSize(12, scale: widgetScale, cap: 16), weight: .semibold))
                     .foregroundColor(Color(hex: 0xC3D2E0))
                     .offset(y: -26)
             }

@@ -7,6 +7,7 @@ import Testing
 struct PomodoroTests {
     final class Heard {
         var chimes = 0
+        var alarms = 0
         var notices: [String] = []
         var date = Date(timeIntervalSince1970: 1_800_000_000)
     }
@@ -20,6 +21,7 @@ struct PomodoroTests {
 
     func pomodoro(_ heard: Heard = Heard(), defaults: UserDefaults? = nil) -> PomodoroState {
         PomodoroState(defaults: defaults ?? freshDefaults(),
+                      timer: TimerState(ringEvery: 0.02, ringFor: 0.1) { heard.alarms += 1 },
                       now: { heard.date },
                       chime: { heard.chimes += 1 },
                       notify: { title, _ in heard.notices.append(title) })
@@ -57,6 +59,7 @@ struct PomodoroTests {
         state.timer.finish()
         try? await Task.sleep(nanoseconds: 100_000_000)   // the Timer's repeating alarm must not run
         #expect(heard.chimes == 2)
+        #expect(heard.alarms == 0)
         #expect(heard.notices == ["Break time", "Back to focus"])
         state.stop()
     }
@@ -174,7 +177,8 @@ struct PomodoroTests {
         let size = compact ? CompactLayout.size(for: .pomodoro) : WidgetLayout.widget
         let host = NSHostingView(rootView: root
             .environmentObject(state).environmentObject(state.timer)
-            .environmentObject(AppSettings.shared).environmentObject(HoverState()))
+            .environmentObject(AppSettings.shared).environmentObject(HoverState())
+            .environment(\.widgetScale, Double(ProcessInfo.processInfo.environment["POMODORO_SCALE"] ?? "") ?? 1))
         host.frame = NSRect(origin: .zero, size: size)
         host.layoutSubtreeIfNeeded()
         let image = host.bitmapImageRepForCachingDisplay(in: host.bounds)!
