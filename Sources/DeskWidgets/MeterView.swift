@@ -182,17 +182,24 @@ struct GaugeWell: View {
                 center: UnitPoint(x: 0.5, y: 0.35),
                 startRadius: 0, endRadius: 110
             ))
-            .overlay(
-                // soft inner shadow along the top edge
-                Circle()
-                    .stroke(Color.black.opacity(0.7), lineWidth: 6)
-                    .blur(radius: 4)
-                    .offset(y: 3)
-                    .clipShape(Circle())
-            )
-            .overlay(
-                Circle().stroke(Color.white.opacity(0.08), lineWidth: 1)
-            )
+            .gaugeEdge()
+    }
+}
+
+extension View {
+    /// The edge of a recessed round face.
+    func gaugeEdge() -> some View {
+        overlay(
+            // soft inner shadow along the top edge
+            Circle()
+                .stroke(Color.black.opacity(0.7), lineWidth: 6)
+                .blur(radius: 4)
+                .offset(y: 3)
+                .clipShape(Circle())
+        )
+        .overlay(
+            Circle().stroke(Color.white.opacity(0.08), lineWidth: 1)
+        )
     }
 }
 

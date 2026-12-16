@@ -1,4 +1,5 @@
 import CoreGraphics
+import Foundation
 
 /// The sizes of the right-click **Size** menu, which the magnifier buttons step through.
 enum SizeSteps {
@@ -15,6 +16,34 @@ enum SizeSteps {
     static func previous(before scale: Double) -> Double? {
         steps.last { $0 < scale - tolerance }
     }
+}
+
+/// The sizes remembered for one widget, one for each of its two forms.
+struct SavedSizes: Equatable {
+    let full: CGFloat
+    let small: CGFloat
+
+    static func key(_ module: Module, compact: Bool) -> String {
+        "scale.\(module.rawValue)" + (compact ? ".compact" : "")
+    }
+
+    /// A small size never chosen starts as the full one, and is saved there and then,
+    /// so that resizing the full widget later does not change it.
+    static func load(_ module: Module, from defaults: UserDefaults) -> SavedSizes {
+        func saved(_ key: String) -> CGFloat? {
+            (defaults.object(forKey: key) as? Double).map { PinchScale.range.clamp(CGFloat($0)) }
+        }
+        // "scale" is the one size all widgets shared before each got its own.
+        let full = saved(key(module, compact: false)) ?? saved("scale") ?? 1
+        let smallKey = key(module, compact: true)
+        if let small = saved(smallKey) { return SavedSizes(full: full, small: small) }
+        defaults.set(Double(full), forKey: smallKey)
+        return SavedSizes(full: full, small: full)
+    }
+}
+
+private extension ClosedRange {
+    func clamp(_ value: Bound) -> Bound { Swift.min(upperBound, Swift.max(lowerBound, value)) }
 }
 
 /// Pinch to zoom: free between 25% and 300%, like dragging an edge.

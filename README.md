@@ -16,11 +16,16 @@ this project grew out of.
   </tr>
 </table>
 
+<p align="center">
+  <img src="docs/clock-faces.png" width="520" alt="The analog and Orbit clock faces, the face picker, and both minimized dials">
+  <br><em>The two Clock faces, the picker, and the minimized dials</em>
+</p>
+
 ## Widgets
 
 | Widget | What it shows |
 | --- | --- |
-| **Clock** | Analog clock with the weekday and date |
+| **Clock** | Clock with the weekday and date, with a choice of two faces: analog, or Orbit (the hour and a minute trace) |
 | **Timer** | Countdown ring. Click 5, 10, 15, 25, 30 or 60 min to start; pause, add a minute or cancel while it runs |
 | **IP** | Flag, address and country of your public IP, so you can see at a glance whether a VPN is on. Warns on a WebRTC leak. Open the drop-down for the public and WebRTC addresses |
 
@@ -43,12 +48,14 @@ which is a separate app.
   badge. If the STUN server does not answer, the widget says
   "WebRTC unchecked" and does not warn. This tests how your network routes UDP, not a
   particular browser, and it does not look at local (private) addresses.
-- **Compact forms.** Point at a widget and press **−** to shrink it (the Clock and the Timer have two buttons each): the Clock to its analog dial alone or a small digital
+- **Clock faces.** Point at the Clock and press **Choose a clock face** to see both, then click one. **Orbit** shows the hour in the middle and a blue line from 12 to the current minute. The
+  minimized dial wears the same face.
+- **Compact forms.** Point at a widget and press **−** to shrink it (the Clock and the Timer have two buttons each): the Clock to its round dial alone or a small digital
   clock with old-style digits, the Timer to a narrow bar that fills as time passes (red and blinking when done) or a round dial with its ring and the time left, IP to
   the flag filling a circle (a leak keeps its red ring and badge). Point at it again to expand or close
   it. The Timer's bar docks under the Clock, as wide as it, and moves with it; drag it away to place it anywhere.
   Pointing at the minimized clock opens a panel with today's date.
-  The IP circle remembers its own size, apart from the full IP widget.
+  Every widget remembers one size for its full form and another for its small one.
   Both forms have a refresh button to look the address up again.
 - **Close and open from the widget.** Point at a widget and small buttons appear in its
   top-right corner: the red cross closes it, and **+** lists the closed widgets so you can bring
@@ -93,6 +100,7 @@ For a quick test without installing, run `swift run -c release`.
 For screenshots, `DESKWIDGETS_DEMO_IP="203.0.113.42,DE,Germany"` shows a made-up address and
 country on the IP widget and skips the network calls:
 `open -n --env DESKWIDGETS_DEMO_IP="203.0.113.42,DE,Germany" /Applications/DeskWidgets.app`.
+`DESKWIDGETS_DEMO_TIME=05:40` stops the clock faces at that time, the same way.
 
 ## Project layout
 
