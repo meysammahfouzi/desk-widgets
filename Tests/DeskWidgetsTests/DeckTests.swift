@@ -29,7 +29,7 @@ struct DeckTests {
         var quit = false
         deck.close(.clock) { quit = true }
         #expect(!quit)
-        #expect(deck.modules == [.timer, .ip])
+        #expect(deck.modules == [.timer, .ip, .pomodoro])
     }
 
     @Test func closingTheLastWidgetQuitsAndItReturnsNextLaunch() {
@@ -37,6 +37,7 @@ struct DeckTests {
         let deck = DeckState(defaults: defaults)
         deck.setEnabled(.clock, false)
         deck.setEnabled(.ip, false)
+        deck.setEnabled(.pomodoro, false)
         var quit = false
         deck.close(.timer) { quit = true }
         #expect(quit)
@@ -49,7 +50,7 @@ struct DeckTests {
         deck.setEnabled(.clock, false)
         deck.setEnabled(.ip, false)
         deck.setEnabled(.ip, true)
-        #expect(DeckState(defaults: defaults).modules == [.timer, .ip])
+        #expect(DeckState(defaults: defaults).modules == [.timer, .ip, .pomodoro])
     }
 
     @Test(arguments: [false, true])
@@ -58,7 +59,7 @@ struct DeckTests {
         let ip = IPState()
         timer.start(minutes: 5)
         if paused { timer.pause() }
-        syncActivity(enabled: [.clock], timer: timer, ip: ip)
+        syncActivity(enabled: [.clock], timer: timer, ip: ip, pomodoro: PomodoroState(defaults: freshDefaults()))
         #expect(timer.status == .idle)
         #expect(timer.remaining() == 0)
     }
@@ -67,7 +68,7 @@ struct DeckTests {
         let timer = TimerState()
         let ip = IPState()
         timer.start(minutes: 5)
-        syncActivity(enabled: [.timer], timer: timer, ip: ip)
+        syncActivity(enabled: [.timer], timer: timer, ip: ip, pomodoro: PomodoroState(defaults: freshDefaults()))
         #expect(timer.status == .running)
         timer.cancel()
     }
@@ -76,13 +77,13 @@ struct DeckTests {
         let timer = TimerState()
         let ip = IPState()
         #expect(!ip.isRunning)
-        syncActivity(enabled: [.ip], timer: timer, ip: ip)
+        syncActivity(enabled: [.ip], timer: timer, ip: ip, pomodoro: PomodoroState(defaults: freshDefaults()))
         #expect(ip.isRunning)
-        syncActivity(enabled: [.clock], timer: timer, ip: ip)
+        syncActivity(enabled: [.clock], timer: timer, ip: ip, pomodoro: PomodoroState(defaults: freshDefaults()))
         #expect(!ip.isRunning)
         #expect(ip.lookup == .loading)
         // Reopening starts it again.
-        syncActivity(enabled: [.ip], timer: timer, ip: ip)
+        syncActivity(enabled: [.ip], timer: timer, ip: ip, pomodoro: PomodoroState(defaults: freshDefaults()))
         #expect(ip.isRunning)
         ip.stop()
     }

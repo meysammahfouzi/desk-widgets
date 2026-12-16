@@ -9,7 +9,7 @@ enum CompactLayout {
         switch module {
         case .clock: return round ? CGSize(width: 120, height: 120) : CGSize(width: 188, height: 64)
         case .timer: return round ? CGSize(width: 120, height: 120) : CGSize(width: barWidth ?? 338, height: 32)
-        case .ip:    return CGSize(width: 120, height: 120)   // the dial's circle
+        case .ip, .pomodoro: return CGSize(width: 120, height: 120)   // the dial's circle
         }
     }
 
@@ -18,7 +18,7 @@ enum CompactLayout {
         switch module {
         case .clock: return round ? 60 : 20
         case .timer: return round ? 60 : 16
-        case .ip:    return 60
+        case .ip, .pomodoro: return 60
         }
     }
 
@@ -31,7 +31,7 @@ enum CompactLayout {
     /// The flag circle, the analog dial and the round Timer stand on their own: a raised rim and their own shadow,
     /// with no panel behind them and no system shadow.
     static func isBadge(_ module: Module, round: Bool = false) -> Bool {
-        module == .ip || round
+        module == .ip || module == .pomodoro || round
     }
 
     /// Room left around such a circle, for its own soft shadow and a smooth edge.
@@ -51,7 +51,7 @@ enum CompactLayout {
         case .timer: centers = round
             ? [CGPoint(x: 44, y: 100), CGPoint(x: 76, y: 100)]
             : [CGPoint(x: end - 48, y: 16), CGPoint(x: end - 18, y: 16)]   // at the right end
-        case .ip:    centers = [CGPoint(x: 44, y: 100), CGPoint(x: 76, y: 100)]     // a row under the flag
+        case .ip, .pomodoro: centers = [CGPoint(x: 44, y: 100), CGPoint(x: 76, y: 100)]     // a row at the bottom
         }
         return centers.map { CGRect(x: $0.x - d / 2, y: $0.y - d / 2, width: d, height: d) }
     }

@@ -28,6 +28,10 @@ struct TimerRing: View {
     let remaining: TimeInterval
     let total: TimeInterval
     let blinkOn: Bool
+    /// Replaces the word under the time.
+    var title: String? = nil
+    /// A small line over the time.
+    var caption: String? = nil
 
     @Environment(\.widgetScale) private var widgetScale
 
@@ -50,6 +54,7 @@ struct TimerRing: View {
     private var centerText: String { ClockFormat.countdown(remaining) }
 
     private var label: String {
+        if let title { return title }
         switch status {
         case .idle, .running: return "TIMER"
         case .paused:         return "PAUSED"
@@ -68,6 +73,13 @@ struct TimerRing: View {
                 .foregroundColor(Color(hex: 0xE8F1FB))
                 .opacity(status == .idle ? 0.45 : 1)
 
+            if let caption {
+                Text(caption)
+                    .font(.system(size: legibleSize(12, scale: widgetScale, cap: 16), weight: .semibold))
+                    .foregroundColor(Color(hex: 0xC3D2E0))
+                    .offset(y: -26)
+            }
+
             Text(label)
                 .font(.system(size: legibleSize(13, scale: widgetScale, cap: 26), weight: .semibold))
                 .tracking(1.2)
@@ -76,7 +88,7 @@ struct TimerRing: View {
         }
         .frame(width: 148, height: 148)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Timer \(centerText)")
+        .accessibilityLabel([title ?? "Timer", caption, centerText].compactMap { $0 }.joined(separator: " "))
     }
 }
 

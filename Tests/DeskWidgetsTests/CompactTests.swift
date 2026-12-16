@@ -134,7 +134,7 @@ struct CompactRenderTests {
         let host = NSHostingView(rootView: ScaledMeter(module: module)
             .environmentObject(AppSettings.shared)
             .environmentObject(deck)
-            .environmentObject(TimerState())
+            .environmentObject(TimerState()) .environmentObject(PomodoroState(defaults: UserDefaults(suiteName: name)!))
             .environmentObject(IPState())
             .environmentObject(hover))
         let panel = FloatingPanel(module: module, scale: 1, compact: compact)

@@ -4,6 +4,10 @@ Hand-written, grouped under **Feature** / **Bug fix** / **Improvement**. Newest 
 
 ## [Unreleased]
 
+### Feature
+
+- A **Pomodoro** widget: focus and break phases (25 and 5 min, a 15 min break after every fourth focus) that follow each other by themselves, with one chime and a notification at each switch. Start, pause, skip and stop; the ring shows the phase and round, and a line counts the focus sessions finished today. Lengths and rounds are set in the right-click menu, and it minimizes to a round dial. On an existing install it starts closed: open it with **+** or **Modules** (#4).
+
 ## 1.7.0 - 2026-12-16
 
 ### Feature
