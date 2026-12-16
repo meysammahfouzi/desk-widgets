@@ -4,6 +4,10 @@ Hand-written, grouped under **Feature** / **Bug fix** / **Improvement**. Newest 
 
 ## [Unreleased]
 
+### Feature
+
+- A second Clock face, **Orbit**: the hour in the middle and one blue line that stretches from 12 to the current minute. A new button on the Clock shows both faces to pick from; the choice applies to the full widget and the minimized dial and is remembered (#27).
+
 ## 1.6.0 - 2026-12-15
 
 ### Feature

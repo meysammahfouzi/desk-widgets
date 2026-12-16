@@ -20,7 +20,7 @@ this project grew out of.
 
 | Widget | What it shows |
 | --- | --- |
-| **Clock** | Analog clock with the weekday and date |
+| **Clock** | Clock with the weekday and date, with a choice of two faces: analog, or Orbit (the hour and a minute trace) |
 | **Timer** | Countdown ring. Click 5, 10, 15, 25, 30 or 60 min to start; pause, add a minute or cancel while it runs |
 | **IP** | Flag, address and country of your public IP, so you can see at a glance whether a VPN is on. Warns on a WebRTC leak. Open the drop-down for the public and WebRTC addresses |
 
@@ -43,7 +43,10 @@ which is a separate app.
   badge. If the STUN server does not answer, the widget says
   "WebRTC unchecked" and does not warn. This tests how your network routes UDP, not a
   particular browser, and it does not look at local (private) addresses.
-- **Compact forms.** Point at a widget and press **−** to shrink it (the Clock and the Timer have two buttons each): the Clock to its analog dial alone or a small digital
+- **Clock faces.** Point at the Clock and press the two-squares button to see both faces, then click
+  one. **Orbit** shows the hour in the middle and a blue line from 12 to the current minute. The
+  minimized dial wears the same face.
+- **Compact forms.** Point at a widget and press **−** to shrink it (the Clock and the Timer have two buttons each): the Clock to its round dial alone or a small digital
   clock with old-style digits, the Timer to a narrow bar that fills as time passes (red and blinking when done) or a round dial with its ring and the time left, IP to
   the flag filling a circle (a leak keeps its red ring and badge). Point at it again to expand or close
   it. The Timer's bar docks under the Clock, as wide as it, and moves with it; drag it away to place it anywhere.
@@ -93,6 +96,7 @@ For a quick test without installing, run `swift run -c release`.
 For screenshots, `DESKWIDGETS_DEMO_IP="203.0.113.42,DE,Germany"` shows a made-up address and
 country on the IP widget and skips the network calls:
 `open -n --env DESKWIDGETS_DEMO_IP="203.0.113.42,DE,Germany" /Applications/DeskWidgets.app`.
+`DESKWIDGETS_DEMO_TIME=05:40` stops the clock faces at that time, the same way.
 
 ## Project layout
 

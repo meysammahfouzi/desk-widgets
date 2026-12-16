@@ -27,6 +27,9 @@ struct HoverControls: View {
                     .reveal(hover.isHovering, order: 1)
             }
             if module == .clock {
+                CircleButton(symbolName: HoverControlLayout.faceSymbol, size: size, fill: ink.strong.opacity(0.18),
+                             symbol: ink.strong, label: "Choose a clock face") { hover.pickingFace.toggle() }
+                    .reveal(hover.isHovering, order: 3)
                 // The Clock has two small forms, so each gets its own button.
                 CircleButton(symbolName: "clock", size: size, fill: ink.strong.opacity(0.18), symbol: ink.strong,
                              label: "Minimize to the dial") { deck.minimizeClock(dial: true) }
@@ -150,6 +153,7 @@ enum HoverControlLayout {
     static let topInset: CGFloat = 8
     static let trailingInset: CGFloat = 10
     static let spacing: CGFloat = 6
+    static let faceSymbol = "square.on.circle"
 
     /// 20 pt, growing on a small widget so it stays clickable, but never so far that it
     /// reaches the Timer's buttons.

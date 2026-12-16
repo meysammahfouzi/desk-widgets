@@ -26,12 +26,14 @@ struct CompactView: View {
     }
 }
 
-/// The full clock's analog face in the same raised rim as the flag.
+/// The full clock's face in the same raised rim as the flag.
 struct DialClock: View {
+    @EnvironmentObject private var settings: AppSettings
+
     var body: some View {
         let size = CompactLayout.size(for: .clock, round: true).width - 2 * CompactLayout.badgeMargin
-        TimelineView(.periodic(from: .now, by: 1)) { context in
-            AnalogClock(date: context.date)
+        TimelineView(.periodic(from: Date(timeIntervalSinceReferenceDate: 0), by: 1)) { context in
+            ClockDial(style: settings.clockStyle, date: DemoClock.date(context.date))
                 .scaleEffect((size - 3) / 148)   // ends under the rim, so no dark fringe outside it
                 .frame(width: size, height: size)
                 .overlay(RaisedFrame(width: max(4, size * 0.04)))

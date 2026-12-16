@@ -7,7 +7,10 @@ import Combine
 @MainActor
 final class HoverState: ObservableObject {
     @Published var isHovering = false {
-        didSet { onHoverChange?(isHovering) }
+        didSet {
+            if !isHovering { pickingFace = false }
+            onHoverChange?(isHovering)
+        }
     }
     /// Told once the new value is in place. (A `$isHovering` subscriber is told before, and resizing
     /// the window from there redraws the widget with the old value.)
@@ -15,6 +18,8 @@ final class HoverState: ObservableObject {
     @Published var barWidth: CGFloat?
     /// The minimized Clock or Timer is a circle.
     @Published var round = false
+    /// The Clock is showing its faces to pick from.
+    @Published var pickingFace = false
     /// Set while the small Timer shows its time and buttons around the bar.
     @Published var actions: BarHoverLayout?
 }
@@ -393,6 +398,7 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
         hasShadow = !(compact && CompactLayout.isBadge(module, round: round))
         hover.round = round
         hover.barWidth = nil
+        hover.pickingFace = false
         trayPanels = 0
         let size = NSSize(width: currentBase.width * scale, height: currentBase.height * scale)
         var newFrame = NSRect(x: frame.maxX - size.width, y: frame.maxY - size.height,

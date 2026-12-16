@@ -3,16 +3,22 @@ import SwiftUI
 /// The clock page: a round analog clock on the left, the weekday and date on the right.
 struct ClockFace: View {
     @EnvironmentObject var settings: AppSettings
+    @EnvironmentObject private var window: HoverState
     @Environment(\.colorScheme) private var scheme
 
     private var ink: Ink { .current(glass: settings.glass, scheme: scheme) }
 
     var body: some View {
-        // Redraws once a second, which is all a ticking second hand needs.
-        TimelineView(.periodic(from: .now, by: 1)) { context in
-            HStack(spacing: 14) {
-                AnalogClock(date: context.date)
-                dateColumn(context.date)
+        // Redraws on each whole second, which is all a second hand or the trace needs.
+        TimelineView(.periodic(from: Date(timeIntervalSinceReferenceDate: 0), by: 1)) { context in
+            let date = DemoClock.date(context.date)
+            if window.pickingFace {
+                ClockFacePicker(date: date)
+            } else {
+                HStack(spacing: 14) {
+                    ClockDial(style: settings.clockStyle, date: date)
+                    dateColumn(context.date)
+                }
             }
         }
     }
@@ -82,6 +88,116 @@ struct AnalogClock: View {
             .offset(y: -length / 2)
             .frame(width: wellSize, height: wellSize)
             .rotationEffect(.degrees(angle))
+    }
+}
+
+/// The Clock's round face, in the chosen style.
+struct ClockDial: View {
+    let style: ClockStyle
+    let date: Date
+
+    var body: some View {
+        switch style {
+        case .analog: AnalogClock(date: date)
+        case .orbit: OrbitClock(date: date)
+        }
+    }
+}
+
+/// Both faces side by side, in place of the clock page: click one to wear it.
+struct ClockFacePicker: View {
+    let date: Date
+
+    @EnvironmentObject private var settings: AppSettings
+    @EnvironmentObject private var window: HoverState
+
+    /// Small enough to stay below the corner buttons.
+    private let side: CGFloat = 128
+
+    var body: some View {
+        HStack(spacing: 22) {
+            ForEach(ClockStyle.allCases, id: \.self) { style in
+                Button {
+                    settings.clockStyle = style
+                    window.pickingFace = false
+                } label: {
+                    ClockDial(style: style, date: date)
+                        .scaleEffect(side / 148)
+                        .frame(width: side, height: side)
+                        .overlay {
+                            if settings.clockStyle == style {
+                                Circle().stroke(Color(hex: LoadTone.normal.colors.mid), lineWidth: 3).padding(-3)
+                            }
+                        }
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .help("\(style.title) face")
+                .accessibilityLabel("\(style.title) face")
+                .accessibilityAddTraits(settings.clockStyle == style ? .isSelected : [])
+            }
+        }
+        .frame(width: WidgetLayout.widget.width - 28, height: 148, alignment: .bottom)
+    }
+}
+
+/// What the Orbit face shows at a moment.
+enum OrbitMath {
+    /// How far round the trace goes: the part of the hour gone by.
+    static func fraction(_ date: Date) -> Double {
+        let c = Calendar.current.dateComponents([.minute, .second], from: date)
+        return (Double(c.minute ?? 0) + Double(c.second ?? 0) / 60) / 60
+    }
+
+    /// 12, 1 … 11.
+    static func hourLabel(_ date: Date) -> String {
+        let hour = Calendar.current.component(.hour, from: date) % 12
+        return String(hour == 0 ? 12 : hour)
+    }
+}
+
+/// The hour in the middle and one blue line that stretches from 12 to the current minute.
+/// The measures are those of the prototype, which draws on a 200-point square.
+struct OrbitClock: View {
+    let date: Date
+
+    private let size: CGFloat = 148
+
+    var body: some View {
+        let k = size / 200
+        let fraction = OrbitMath.fraction(date)
+        ZStack {
+            Circle()
+                .fill(Color(hex: 0x222327))
+                .gaugeEdge()
+
+            if fraction > 0 {   // round caps would leave a dot on the hour
+                Circle()
+                    .trim(from: 0, to: fraction)
+                    .stroke(Color(hex: 0x6F9CF5), style: StrokeStyle(lineWidth: 12 * k, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                    .frame(width: 156 * k, height: 156 * k)
+            }
+
+            Text(OrbitMath.hourLabel(date))
+                .font(.system(size: 84 * k, weight: .bold))
+                .monospacedDigit()
+                .foregroundColor(Color(hex: 0xF4F1EA))
+                .offset(y: k)   // puts the digit itself at y 103: its line box sits 2 units higher
+        }
+        .frame(width: size, height: size)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(ClockFormat.time(date, in: .current))
+    }
+}
+
+/// `DESKWIDGETS_DEMO_TIME=05:40` stops the clock faces there, for screenshots.
+enum DemoClock {
+    static func date(_ now: Date,
+                     demo: String? = ProcessInfo.processInfo.environment["DESKWIDGETS_DEMO_TIME"]) -> Date {
+        let parts = (demo ?? "").split(separator: ":").compactMap { Int($0) }
+        guard parts.count == 2, (0..<24).contains(parts[0]), (0..<60).contains(parts[1]) else { return now }
+        return Calendar.current.date(bySettingHour: parts[0], minute: parts[1], second: 0, of: now) ?? now
     }
 }
 
