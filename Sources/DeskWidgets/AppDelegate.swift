@@ -80,19 +80,16 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
     /// The sizes the user picked (1 = 100%). Kept apart from the frame, which is rounded
     /// to whole points and would drift with every switch.
     private var fullScale: CGFloat = 1
-    private var smallScale: CGFloat?
+    private var smallScale: CGFloat = 1
 
-    /// The flag widget sizes its circle apart from its full form; the others share one size.
-    private var usesSmallScale: Bool { isCompact && module == .ip }
-
-    /// The picked size of the form now showing.
+    /// The picked size of the form now showing: the full widget and the small one each have their own.
     private(set) var chosenScale: CGFloat {
-        get { usesSmallScale ? smallScale ?? fullScale : fullScale }
-        set { if usesSmallScale { smallScale = newValue } else { fullScale = newValue } }
+        get { isCompact ? smallScale : fullScale }
+        set { if isCompact { smallScale = newValue } else { fullScale = newValue } }
     }
 
     /// Where the picked size of the form now showing is saved.
-    var sizeKey: String { "scale.\(module.rawValue)" + (usesSmallScale ? ".compact" : "") }
+    var sizeKey: String { SavedSizes.key(module, compact: isCompact) }
 
     private var status = TimerState.Status.idle
     /// True while the window moves itself, which must not count as a drag.
@@ -129,7 +126,7 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
 
     init(module: Module, scale full: CGFloat, smallScale: CGFloat? = nil, compact: Bool, round: Bool = false) {
         self.module = module
-        let scale = compact && module == .ip ? smallScale ?? full : full
+        let scale = compact ? smallScale ?? full : full
         let base = compact ? CompactLayout.size(for: module, round: round) : WidgetLayout.widget
         super.init(
             contentRect: NSRect(
@@ -154,7 +151,7 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
         hasShadow = !(compact && CompactLayout.isBadge(module, round: round))   // a badge draws its own
         hover.round = round
         fullScale = full
-        self.smallScale = smallScale
+        self.smallScale = smallScale ?? full
         allowsToolTipsWhenApplicationIsInactive = true
 
         // The glass follows the system appearance: light glass in light mode, dark glass in dark mode.
@@ -602,17 +599,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         })
     }
 
-    private func scaleKey(_ module: Module) -> String { "scale.\(module.rawValue)" }
-
     private func makePanel(for module: Module, index: Int) -> FloatingPanel {
-        let defaults = UserDefaults.standard
-        let stored = defaults.object(forKey: scaleKey(module)) as? Double
-            ?? defaults.object(forKey: "scale") as? Double ?? 1
-        let scale = CGFloat(min(3, max(0.25, stored)))
-        let smallScale = (defaults.object(forKey: scaleKey(module) + ".compact") as? Double)
-            .map { CGFloat(min(3, max(0.25, $0))) }
-
-        let panel = FloatingPanel(module: module, scale: scale, smallScale: smallScale,
+        let sizes = SavedSizes.load(module, from: .standard)
+        let panel = FloatingPanel(module: module, scale: sizes.full, smallScale: sizes.small,
                                   compact: deck.compact.contains(module),
                                   round: deck.isRound(module))
         if module == .timer {

@@ -450,38 +450,77 @@ struct FlagBadgeEdgeTests {
     }
 }
 
-/// The flag widget keeps one size for its full form and another for its circle.
+/// Every widget keeps one size for its full form and another for its small one.
 @MainActor
-struct FlagSizeTests {
-    @Test func resizingTheCircleLeavesTheFullWidgetAlone() {
-        let panel = FloatingPanel(module: .ip, scale: 0.5, compact: false)
-        panel.setCompact(true)
-        panel.setScale(1.5, animate: false)
-        #expect(panel.frame.width == 180)          // 120 at 150%
-        panel.setCompact(false)
-        #expect(panel.frame.width == 169)          // 338 at 50%, as before
-        panel.setScale(1, animate: false)
-        panel.setCompact(true)
-        #expect(panel.frame.width == 180)          // the circle kept its own
+struct SizePerFormTests {
+    private func width(_ module: Module, compact: Bool, round: Bool = false, scale: CGFloat) -> CGFloat {
+        let size = compact ? CompactLayout.size(for: module, round: round) : WidgetLayout.widget
+        return (size.width * scale).rounded()
     }
 
-    @Test func aSavedCircleSizeIsUsedAtLaunch() {
-        let panel = FloatingPanel(module: .ip, scale: 0.5, smallScale: 2, compact: true)
-        #expect(panel.frame.width == 240)
-        #expect(panel.sizeKey == "scale.ip.compact")
+    @Test(arguments: Module.allCases)
+    func resizingTheSmallFormLeavesTheFullOneAlone(module: Module) {
+        let panel = FloatingPanel(module: module, scale: 0.5, compact: false)
+        panel.setCompact(true)
+        panel.setScale(1.5, animate: false)
+        #expect(panel.frame.width == width(module, compact: true, scale: 1.5))
         panel.setCompact(false)
-        #expect(panel.frame.width == 169)
-        #expect(panel.sizeKey == "scale.ip")
+        #expect(panel.frame.width == width(module, compact: false, scale: 0.5))
+        panel.setScale(1, animate: false)
+        panel.setCompact(true)
+        #expect(panel.frame.width == width(module, compact: true, scale: 1.5))   // it kept its own
+    }
+
+    /// Before the small form has ever been resized.
+    @Test(arguments: Module.allCases)
+    func resizingTheFullFormLeavesTheSmallOneAlone(module: Module) {
+        let panel = FloatingPanel(module: module, scale: 0.5, compact: false)
+        panel.setScale(1.5, animate: false)
+        panel.setCompact(true)
+        #expect(panel.frame.width == width(module, compact: true, scale: 0.5))
     }
 
     @Test(arguments: [Module.clock, .timer])
-    func otherWidgetsKeepOneSizeForBothForms(module: Module) {
+    func theTwoSmallFormsShareOneSize(module: Module) {
         let panel = FloatingPanel(module: module, scale: 0.5, compact: false)
-        panel.setCompact(true)
-        panel.setScale(1, animate: false)
-        #expect(panel.sizeKey == "scale.\(module.rawValue)")
+        panel.setCompact(true, round: true)
+        panel.setScale(1.5, animate: false)
         panel.setCompact(false)
-        #expect(panel.frame.width == 338)
+        panel.setCompact(true)
+        #expect(panel.frame.width == width(module, compact: true, scale: 1.5))
+    }
+
+    @Test(arguments: Module.allCases)
+    func aSavedSmallSizeIsUsedAtLaunch(module: Module) {
+        let panel = FloatingPanel(module: module, scale: 0.5, smallScale: 2, compact: true)
+        #expect(panel.frame.width == width(module, compact: true, scale: 2))
+        #expect(panel.sizeKey == "scale.\(module.rawValue).compact")
+        panel.setCompact(false)
+        #expect(panel.frame.width == width(module, compact: false, scale: 0.5))
+        #expect(panel.sizeKey == "scale.\(module.rawValue)")
+    }
+
+    private func freshDefaults() -> UserDefaults {
+        UserDefaults(suiteName: "SizePerFormTests.\(UUID().uuidString)")!
+    }
+
+    /// Without this the small size would follow the full one again at the next launch.
+    @Test(arguments: Module.allCases)
+    func aSmallSizeNeverChosenIsFixedAtFirstLaunch(module: Module) {
+        let defaults = freshDefaults()
+        defaults.set(0.5, forKey: "scale.\(module.rawValue)")
+        #expect(SavedSizes.load(module, from: defaults) == SavedSizes(full: 0.5, small: 0.5))
+        defaults.set(1.5, forKey: "scale.\(module.rawValue)")
+        #expect(SavedSizes.load(module, from: defaults) == SavedSizes(full: 1.5, small: 0.5))
+    }
+
+    @Test func savedSizesStayInRangeAndAnOldSharedOneIsStillRead() {
+        let defaults = freshDefaults()
+        defaults.set(0.4, forKey: "scale")
+        #expect(SavedSizes.load(.clock, from: defaults) == SavedSizes(full: 0.4, small: 0.4))
+        defaults.set(9.0, forKey: "scale.ip")
+        defaults.set(0.01, forKey: "scale.ip.compact")
+        #expect(SavedSizes.load(.ip, from: defaults) == SavedSizes(full: 3, small: 0.25))
     }
 }
 

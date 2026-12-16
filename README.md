@@ -55,7 +55,7 @@ which is a separate app.
   the flag filling a circle (a leak keeps its red ring and badge). Point at it again to expand or close
   it. The Timer's bar docks under the Clock, as wide as it, and moves with it; drag it away to place it anywhere.
   Pointing at the minimized clock opens a panel with today's date.
-  The IP circle remembers its own size, apart from the full IP widget.
+  Every widget remembers one size for its full form and another for its small one.
   Both forms have a refresh button to look the address up again.
 - **Close and open from the widget.** Point at a widget and small buttons appear in its
   top-right corner: the red cross closes it, and **+** lists the closed widgets so you can bring
