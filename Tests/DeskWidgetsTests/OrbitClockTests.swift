@@ -80,6 +80,18 @@ struct ClockStyleTests {
     }
 }
 
+/// The corner buttons grow on a small widget, down into the room the picker uses.
+@MainActor
+struct FacePickerLayoutTests {
+    @Test(arguments: [0.25, 0.4, 0.5, 1.0, 3.0])
+    func theFacesStayBelowTheCornerButtons(scale: Double) {
+        let side = ClockFacePicker.side(scale: scale)
+        let ringTop = WidgetLayout.widget.height - 14 - side - ClockFacePicker.ringReach
+        #expect(ringTop >= HoverControlLayout.topInset + HoverControlLayout.diameter(scale: scale))
+        #expect(side >= 120)
+    }
+}
+
 @MainActor
 struct OrbitRenderTests {
     private let radius = 78 * 148.0 / 200

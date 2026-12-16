@@ -111,10 +111,19 @@ struct ClockFacePicker: View {
     @EnvironmentObject private var settings: AppSettings
     @EnvironmentObject private var window: HoverState
 
-    /// Small enough to stay below the corner buttons.
-    private let side: CGFloat = 128
+    @Environment(\.widgetScale) private var widgetScale
+
+    /// How far the ring round the chosen face reaches past it.
+    static let ringReach: CGFloat = 4.5
+
+    /// Small enough to stay below the corner buttons, which grow on a small widget.
+    static func side(scale: CGFloat) -> CGFloat {
+        let buttonsEnd = HoverControlLayout.topInset + HoverControlLayout.diameter(scale: scale)
+        return min(128, WidgetLayout.widget.height - 14 - buttonsEnd - ringReach - 1)
+    }
 
     var body: some View {
+        let side = Self.side(scale: widgetScale)
         HStack(spacing: 22) {
             ForEach(ClockStyle.allCases, id: \.self) { style in
                 Button {
