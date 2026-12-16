@@ -16,6 +16,11 @@ this project grew out of.
   </tr>
 </table>
 
+<p align="center">
+  <img src="docs/clock-faces.png" width="520" alt="The analog and Orbit clock faces, the face picker, and both minimized dials">
+  <br><em>The two Clock faces, the picker, and the minimized dials</em>
+</p>
+
 ## Widgets
 
 | Widget | What it shows |
