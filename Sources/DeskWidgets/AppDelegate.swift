@@ -244,7 +244,7 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
         let round: Bool
         if module == .clock {
             let now = Date()
-            text = ClockFormat.fullWeekday(now) + " · " + ClockFormat.fullDay(now)
+            text = ClockFormat.fullWeekday(now) + "\n" + ClockFormat.fullDay(now)
             badge = CompactLayout.size(for: .clock, round: hover.round)
             round = hover.round
         } else {
@@ -253,10 +253,12 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
             badge = isCompact ? CompactLayout.size(for: .daysUntil) : WidgetLayout.size(for: .daysUntil)
             round = isCompact
         }
-        var next = BarHoverLayout(wingFor: badge, label: text, scale: s, onRight: false, round: round)
+        // As tall as the ring or the clock; the full Days until's wing stays a small tab.
+        let tall = module == .clock || isCompact
+        var next = BarHoverLayout(wingFor: badge, label: text, scale: s, onRight: false, round: round, fillHeight: tall)
         if let visible = (screen ?? NSScreen.main)?.visibleFrame,
            rest.minX - (next.size.width - badge.width) * s < visible.minX {
-            next = BarHoverLayout(wingFor: badge, label: text, scale: s, onRight: true, round: round)
+            next = BarHoverLayout(wingFor: badge, label: text, scale: s, onRight: true, round: round, fillHeight: tall)
         }
         show(next, around: rest, scale: s)
     }

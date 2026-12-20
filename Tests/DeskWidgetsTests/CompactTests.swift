@@ -823,14 +823,17 @@ struct ClockDateTests {
 
     private func check(scale: CGFloat, round: Bool, onRight: Bool) {
         let clock = CompactLayout.size(for: .clock, round: round)
-        let layout = BarHoverLayout(wingFor: clock, label: "Wednesday · 14 September", scale: scale,
-                                    onRight: onRight, round: round)
+        let layout = BarHoverLayout(wingFor: clock, label: "Wednesday\n14 September", scale: scale,
+                                    onRight: onRight, round: round, fillHeight: true)
         let wing = layout.time!
         #expect(layout.buttons.isEmpty)
         #expect(layout.bar.size == clock)
         #expect(layout.size.height == clock.height)
-        #expect(wing.height <= clock.height)
-        #expect(wing.width - layout.wingTuck >= layout.fontSize * 8)   // room for the date
+        // As tall as the ring (a circle's own margin left out), or as the pill.
+        #expect(wing.height == clock.height - (round ? 2 * CompactLayout.badgeMargin : 0))
+        #expect(layout.wingLines == 2)
+        #expect(layout.fontSize * 2 <= wing.height)
+        #expect(wing.width - layout.wingTuck >= layout.fontSize * 6)   // room for "14 September"
         #expect(onRight ? wing.maxX == layout.size.width : wing.minX == 0)
         let whole = CGRect(origin: .zero, size: layout.size)
         #expect(layout.parts.allSatisfy { whole.contains($0) })

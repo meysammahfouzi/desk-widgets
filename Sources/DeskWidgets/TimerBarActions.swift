@@ -68,22 +68,31 @@ struct BarHoverLayout: Equatable {
     /// badge, so it looks attached to the ring; the edge of a rectangular widget.
     var wingTuck: CGFloat = 60
     var wingCut: CGFloat = 60
+    /// Lines of text in the wing.
+    var wingLines = 1
 
-    /// A widget with a one-line wing that slides out of it, to the left (or the right): the Days until
-    /// event name, or the small Clock's date. The wing's rect runs in behind the widget, which keeps its place.
-    /// `round` is for a circle (a badge or the dial).
-    init(wingFor badge: CGSize, label: String, scale: CGFloat, onRight: Bool, round: Bool = true) {
+    /// A widget with a wing that slides out of it, to the left (or the right): the Days until event name,
+    /// or the small Clock's date (two lines, split by "\n"). The wing's rect runs in behind the widget, which
+    /// keeps its place. `round` is for a circle (a badge or the dial); `fillHeight` makes the wing as tall
+    /// as the widget (as the ring, for a circle).
+    init(wingFor badge: CGSize, label: String, scale: CGFloat, onRight: Bool, round: Bool = true,
+         fillHeight: Bool = false) {
         wingTuck = round ? 60 : 20
         wingCut = round ? 60 : 0
         status = .idle
         self.scale = scale
         above = false
         timeOnRight = onRight
-        let font = min(44, max(14, 11 / scale))
+        let lines = label.components(separatedBy: "\n")
+        wingLines = lines.count
+        let tall = round ? badge.height - 2 * CompactLayout.badgeMargin : badge.height
+        // Text stops growing with a small widget once its lines would no longer fit the wing.
+        let font = min(44, max(14, 11 / scale), fillHeight ? tall / (CGFloat(lines.count) * 1.4 + 0.6) : 44)
         fontSize = font
-        let text = (label as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: font, weight: .semibold)])
-        let visible = min(560, (text.width + 36).rounded(.up))
-        let height = min(badge.height, (font * 1.7 + 14).rounded())
+        let attributes: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: font, weight: .semibold)]
+        let widest = lines.map { ($0 as NSString).size(withAttributes: attributes).width }.max() ?? 0
+        let visible = min(560, (widest + 36).rounded(.up))
+        let height = fillHeight ? tall : min(badge.height, (font * 1.7 + 14).rounded())
         size = CGSize(width: badge.width + visible, height: badge.height)
         bar = CGRect(x: onRight ? 0 : visible, y: 0, width: badge.width, height: badge.height)
         time = CGRect(x: onRight ? badge.width - wingTuck : 0, y: ((badge.height - height) / 2).rounded(),

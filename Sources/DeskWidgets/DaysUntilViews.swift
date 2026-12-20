@@ -103,7 +103,7 @@ struct ClockDateWing: View {
     var body: some View {
         SlideWing(layout: layout) {
             let now = Date()
-            return ClockFormat.fullWeekday(now) + " · " + ClockFormat.fullDay(now)
+            return ClockFormat.fullWeekday(now) + "\n" + ClockFormat.fullDay(now)
         }
     }
 }
@@ -132,7 +132,8 @@ struct SlideWing: View {
                 Text(text)
                     .font(.system(size: layout.fontSize, weight: .semibold))
                     .foregroundColor(ink.strong)
-                    .lineLimit(1)
+                    .lineLimit(layout.wingLines)
+                    .multilineTextAlignment(.center)
                     .minimumScaleFactor(0.6)
                     // The text stays in the part that sticks out; the rest is behind the widget.
                     .padding(.leading, layout.timeOnRight ? tuck + 8 : 14)
