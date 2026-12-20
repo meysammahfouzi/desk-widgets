@@ -88,26 +88,44 @@ final class DaysUntilState: ObservableObject {
     }
 }
 
-/// The dialog behind "Add date…" and "Edit": a label and a calendar. A real alert, which
-/// works from a window that never takes focus.
+/// Ends the dialog's modal loop from its two buttons.
+@MainActor
+private final class DialogTarget: NSObject {
+    @objc func save() { NSApp.stopModal(withCode: .OK) }
+    @objc func cancel() { NSApp.stopModal(withCode: .cancel) }
+}
+
+/// The dialog behind "Add date…" and "Edit": a label and a calendar, all as wide as the label field,
+/// with Cancel and Save sharing the width under them. (Its own small window: an alert lays its buttons out
+/// by itself, and they would not line up.)
 @MainActor
 enum DaysUntilEditor {
+    static let width: CGFloat = 220
+    static let margin: CGFloat = 20
+
     /// Returns the label and date the user confirmed, or nil on cancel.
     static func ask(title: String, label: String, date: Date) -> (label: String, date: Date)? {
-        let form = makeForm(label: label, date: date)
-        let alert = NSAlert()
-        alert.messageText = title
-        alert.accessoryView = form.box
-        alert.addButton(withTitle: "Save")
-        alert.addButton(withTitle: "Cancel")
+        let target = DialogTarget()
+        let form = makeForm(label: label, date: date, target: target)
+        let panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: form.box.frame.width + 2 * margin,
+                                                height: form.box.frame.height + 2 * margin),
+                            styleMask: [.titled], backing: .buffered, defer: false)
+        panel.title = title
+        panel.level = .floating
+        form.box.frame.origin = NSPoint(x: margin, y: margin)
+        panel.contentView?.addSubview(form.box)
+        panel.initialFirstResponder = form.field
+        panel.center()
         NSApp.activate(ignoringOtherApps: true)
-        alert.window.initialFirstResponder = form.field
-        guard alert.runModal() == .alertFirstButtonReturn else { return nil }
+        let response = withExtendedLifetime(target) { NSApp.runModal(for: panel) }
+        panel.orderOut(nil)
+        guard response == .OK else { return nil }
         return (form.field.stringValue.trimmingCharacters(in: .whitespaces), form.picker.dateValue)
     }
 
-    /// The label field and the calendar, in one view for the alert.
-    static func makeForm(label: String, date: Date) -> (box: NSView, field: NSTextField, picker: NSDatePicker) {
+    /// The label field, the calendar and the two buttons, top to bottom, all `width` wide.
+    static func makeForm(label: String, date: Date, target: AnyObject? = nil)
+        -> (box: NSView, field: NSTextField, picker: NSDatePicker) {
         let picker = NSDatePicker(frame: .zero)
         picker.datePickerStyle = .clockAndCalendar
         picker.datePickerElements = .yearMonthDay
@@ -115,15 +133,30 @@ enum DaysUntilEditor {
         picker.minDate = Calendar.current.startOfDay(for: Date())
         picker.dateValue = max(date, picker.minDate!)
         picker.sizeToFit()
+        // The calendar has one fixed size, so it is enlarged evenly (bounds stay, frame grows) to the dialog's width.
+        let natural = picker.frame.size
+        let factor = width / natural.width
+        picker.setFrameSize(NSSize(width: width, height: (natural.height * factor).rounded()))
+        picker.setBoundsSize(natural)
 
-        let width: CGFloat = 260
-        let field = NSTextField(frame: NSRect(x: 0, y: picker.frame.height + 8, width: width, height: 24))
+        let gap: CGFloat = 10
+        let buttonHeight: CGFloat = 28
+        let half = (width - 8) / 2
+        let cancel = NSButton(title: "Cancel", target: target, action: #selector(DialogTarget.cancel))
+        cancel.keyEquivalent = "\u{1b}"
+        cancel.frame = NSRect(x: 0, y: 0, width: half, height: buttonHeight)
+        let save = NSButton(title: "Save", target: target, action: #selector(DialogTarget.save))
+        save.keyEquivalent = "\r"
+        save.frame = NSRect(x: half + 8, y: 0, width: half, height: buttonHeight)
+        [cancel, save].forEach { $0.bezelStyle = .rounded }
+
+        picker.frame.origin = NSPoint(x: 0, y: buttonHeight + gap)
+        let field = NSTextField(frame: NSRect(x: 0, y: picker.frame.maxY + gap, width: width, height: 24))
         field.stringValue = label
         field.placeholderString = "Label (for example: Trip)"
 
-        picker.frame.origin = NSPoint(x: (width - picker.frame.width) / 2, y: 0)
         let box = NSView(frame: NSRect(x: 0, y: 0, width: width, height: field.frame.maxY))
-        [picker, field].forEach { box.addSubview($0) }
+        [cancel, save, picker, field].forEach { box.addSubview($0) }
         return (box, field, picker)
     }
 }
