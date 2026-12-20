@@ -29,7 +29,7 @@ struct DeckTests {
         var quit = false
         deck.close(.clock) { quit = true }
         #expect(!quit)
-        #expect(deck.modules == [.timer, .ip])
+        #expect(deck.modules == [.timer, .ip, .daysUntil])
     }
 
     @Test func closingTheLastWidgetQuitsAndItReturnsNextLaunch() {
@@ -37,6 +37,7 @@ struct DeckTests {
         let deck = DeckState(defaults: defaults)
         deck.setEnabled(.clock, false)
         deck.setEnabled(.ip, false)
+        deck.setEnabled(.daysUntil, false)
         var quit = false
         deck.close(.timer) { quit = true }
         #expect(quit)
@@ -49,7 +50,7 @@ struct DeckTests {
         deck.setEnabled(.clock, false)
         deck.setEnabled(.ip, false)
         deck.setEnabled(.ip, true)
-        #expect(DeckState(defaults: defaults).modules == [.timer, .ip])
+        #expect(DeckState(defaults: defaults).modules == [.timer, .ip, .daysUntil])
     }
 
     @Test(arguments: [false, true])

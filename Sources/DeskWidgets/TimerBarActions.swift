@@ -58,35 +58,52 @@ struct BarHoverLayout: Equatable {
     let time: CGRect?
     let buttons: [CGRect]
     let fontSize: CGFloat
-    /// The small Clock's date panel; nil for the Timer.
-    var date: CGRect? = nil
-
     static let gap: CGFloat = 4
     static let spacing: CGFloat = 3
 
     /// Everything that is drawn.
-    var parts: [CGRect] { [bar] + (time.map { [$0] } ?? []) + (date.map { [$0] } ?? []) + buttons }
+    var parts: [CGRect] { [bar] + (time.map { [$0] } ?? []) + buttons }
 
-    /// The small Clock with today's date under it, or over it. `clearance` is room to leave between
-    /// them for a Timer bar docked on that side.
-    init(dateFor clock: CGSize, scale: CGFloat, above: Bool, atLeftEdge: Bool, atRightEdge: Bool,
-         clearance: CGFloat = 0) {
+    /// How far a wing reaches in behind its widget, and how far in it is cut off: to the middle of a round
+    /// badge, so it looks attached to the ring; the edge of a rectangular widget. It reaches in by a further
+    /// half its height, so the rounded end of its pill is hidden.
+    var wingTuck: CGFloat = 60
+    var wingCut: CGFloat = 60
+    /// Lines of text in the wing.
+    var wingLines = 1
+    /// Set for a Days until or Clock wing, whose `time` rect is the wing.
+    var isWing = false
+
+    /// A widget with a wing that slides out of it, to the left (or the right): the Days until event name,
+    /// or the small Clock's date (two lines, split by "\n"). The wing's rect runs in behind the widget, which
+    /// keeps its place. `round` is for a circle (a badge or the dial); `fillHeight` makes the wing as tall
+    /// as the widget (as the ring, for a circle).
+    init(wingFor badge: CGSize, label: String, scale: CGFloat, onRight: Bool, round: Bool = true,
+         fillHeight: Bool = false) {
+        wingCut = round ? 60 : 0
         status = .idle
         self.scale = scale
-        self.above = above
-        timeOnRight = atLeftEdge
-        let font = min(44, max(14, 11 / scale))
-        let width = max(clock.width, (font * 7.5).rounded())
-        let height = (font * 2.6 + 10).rounded()
-        let overhang = width - clock.width
-        let apart = Self.gap + clearance
+        above = false
+        timeOnRight = onRight
+        let lines = label.components(separatedBy: "\n")
+        wingLines = lines.count
+        isWing = true
+        let tall = round ? badge.height - 2 * CompactLayout.badgeMargin : badge.height
+        // Text stops growing with a small widget once its lines would no longer fit the wing.
+        let font = min(44, max(14, 11 / scale), fillHeight ? tall / (CGFloat(lines.count) * 1.4 + 0.6) : 44)
         fontSize = font
-        size = CGSize(width: width, height: clock.height + apart + height)
-        bar = CGRect(x: atLeftEdge ? 0 : atRightEdge ? overhang : overhang / 2, y: above ? height + apart : 0,
-                     width: clock.width, height: clock.height)
-        time = nil
+        let attributes: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: font, weight: .semibold)]
+        let widest = lines.map { ($0 as NSString).size(withAttributes: attributes).width }.max() ?? 0
+        let visible = min(560, (widest + 36).rounded(.up))
+        let height = fillHeight ? tall : min(badge.height, (font * 1.7 + 14).rounded())
+        // The wing runs in past the cut by its own end's curve, so that curve is hidden and only the straight
+        // edges go under the widget.
+        wingTuck = wingCut + (height / 2).rounded(.up)
+        size = CGSize(width: badge.width + visible, height: badge.height)
+        bar = CGRect(x: onRight ? 0 : visible, y: 0, width: badge.width, height: badge.height)
+        time = CGRect(x: onRight ? badge.width - wingTuck : 0, y: ((badge.height - height) / 2).rounded(),
+                      width: visible + wingTuck, height: height)
         buttons = []
-        date = CGRect(x: 0, y: above ? 0 : clock.height + apart, width: width, height: height)
     }
 
     /// `round` is for the circle form, `barWidth` then being its diameter: no time beside it,

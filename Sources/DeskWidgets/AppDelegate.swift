@@ -107,8 +107,9 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
             return hover.actions?.size
                 ?? CompactLayout.size(for: module, barWidth: hover.barWidth, round: hover.round)
         }
-        return NSSize(width: WidgetLayout.widget.width,
-                      height: WidgetLayout.widget.height + WidgetLayout.trayExtra(panels: trayPanels))
+        if let actions = hover.actions { return actions.size }   // the full Days until, with its wing out
+        return NSSize(width: WidgetLayout.size(for: module).width,
+                      height: WidgetLayout.size(for: module).height + WidgetLayout.trayExtra(panels: trayPanels))
     }
 
     /// Blurs whatever is behind the widget. Only visible in glass mode.
@@ -127,7 +128,7 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
     init(module: Module, scale full: CGFloat, smallScale: CGFloat? = nil, compact: Bool, round: Bool = false) {
         self.module = module
         let scale = compact ? smallScale ?? full : full
-        let base = compact ? CompactLayout.size(for: module, round: round) : WidgetLayout.widget
+        let base = compact ? CompactLayout.size(for: module, round: round) : WidgetLayout.size(for: module)
         super.init(
             contentRect: NSRect(
                 origin: .zero,
@@ -167,7 +168,7 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
         glassView.autoresizingMask = [.width, .height]
         container.addSubview(glassView)
 
-        if module == .timer || module == .clock {
+        if module == .timer || module == .clock || module == .daysUntil {
             hover.onHoverChange = { [weak self] hovering in
                 guard let self else { return }
                 if hovering { self.expand(for: self.status) } else { self.collapse() }
@@ -209,13 +210,13 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
 
     /// Makes room around the small Timer for its time and buttons; the bar stays where it is.
     private func expand(for status: TimerState.Status) {
-        guard isCompact, module != .ip, hover.actions == nil else { return }
+        guard isCompact || module == .daysUntil, module != .ip, hover.actions == nil else { return }
         // Not while something is being dragged across it.
         if isMouseDown() { return }
         let rest = frame
         let s = scale
-        if module == .clock {
-            open(datePanelFor: rest, scale: s)
+        if module == .clock || module == .daysUntil {
+            open(wingFor: rest, scale: s)
             return
         }
         let round = hover.round
@@ -235,24 +236,29 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
         show(next, around: rest, scale: s)
     }
 
-    /// Makes room for the date under the small Clock, or over it at the bottom of the screen.
-    private func open(datePanelFor rest: NSRect, scale s: CGFloat) {
-        let size = CompactLayout.size(for: .clock, round: hover.round)
-        let visible = (screen ?? NSScreen.main)?.visibleFrame
-        // A docked bar stays where it is, so the date goes past it.
-        let docked = (childWindows ?? []).compactMap { ($0 as? FloatingPanel)?.restFrame }
-        let below = max(0, rest.minY - (docked.map(\.minY).min() ?? rest.minY))
-        let over = max(0, (docked.map(\.maxY).max() ?? rest.maxY) - rest.maxY)
-        func layout(above: Bool, left: Bool = false, right: Bool = false) -> BarHoverLayout {
-            BarHoverLayout(dateFor: size, scale: s, above: above, atLeftEdge: left, atRightEdge: right,
-                           clearance: (above ? over : below) / s)
+    /// Makes room beside the widget for its wing: the small Clock's date, the small Days until event name,
+    /// or the full Days until's next date. To the left, or the right at the screen edge.
+    private func open(wingFor rest: NSRect, scale s: CGFloat) {
+        let text: String
+        let badge: CGSize
+        let round: Bool
+        if module == .clock {
+            let now = Date()
+            text = ClockFormat.fullWeekday(now) + "\n" + ClockFormat.fullDay(now)
+            badge = CompactLayout.size(for: .clock, round: hover.round)
+            round = hover.round
+        } else {
+            guard let wing = DaysUntil.wingText(DaysUntilState.shared.items, now: Date(), compact: isCompact) else { return }
+            text = wing
+            badge = isCompact ? CompactLayout.size(for: .daysUntil) : WidgetLayout.size(for: .daysUntil)
+            round = isCompact
         }
-        var next = layout(above: false)
-        if let visible {
-            let above = rest.maxY - next.size.height * s < visible.minY
-            let overhang = (next.size.width - size.width) / 2 * s
-            next = layout(above: above, left: rest.minX - overhang < visible.minX,
-                          right: rest.maxX + overhang > visible.maxX)
+        // As tall as the ring or the clock; the full Days until's wing stays a small tab.
+        let tall = module == .clock || isCompact
+        var next = BarHoverLayout(wingFor: badge, label: text, scale: s, onRight: false, round: round, fillHeight: tall)
+        if let visible = (screen ?? NSScreen.main)?.visibleFrame,
+           rest.minX - (next.size.width - badge.width) * s < visible.minX {
+            next = BarHoverLayout(wingFor: badge, label: text, scale: s, onRight: true, round: round, fillHeight: tall)
         }
         show(next, around: rest, scale: s)
     }
@@ -309,7 +315,7 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
         let isBadge = CompactLayout.isBadge(module, round: hover.round)
         let actions = hover.actions
         let isRound = hover.round
-        let widgetHeight = WidgetLayout.widget.height * s
+        let widgetHeight = WidgetLayout.size(for: module).height * s
         let trayHeight = WidgetLayout.trayHeight * s
         let panels = trayPanels
         glassView.maskImage = NSImage(size: size, flipped: false) { rect in
@@ -321,12 +327,25 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
                 for part in actions.parts {
                     let flipped = NSRect(x: part.minX * s, y: rect.height - part.maxY * s,
                                          width: part.width * s, height: part.height * s)
-                    if part == actions.bar && isRound {
+                    if part == actions.bar && compact && (isRound || isBadge) {
                         let inset = CompactLayout.badgeMargin * s
                         NSBezierPath(ovalIn: flipped.insetBy(dx: inset, dy: inset)).fill()
                         continue
                     }
-                    let corner = (part == actions.bar ? 16 : min(12, part.height / 2)) * s
+                    if part == actions.time, actions.isWing {
+                        // A wing: curved on its free end only. What goes under the widget is cut off at its edge.
+                        let corner = part.height / 2 * s
+                        let cutX = actions.timeOnRight ? (actions.bar.maxX - actions.wingCut) * s
+                                                       : (actions.bar.minX + actions.wingCut) * s
+                        NSGraphicsContext.saveGraphicsState()
+                        NSBezierPath(rect: actions.timeOnRight
+                            ? NSRect(x: cutX, y: 0, width: rect.width - cutX, height: rect.height)
+                            : NSRect(x: 0, y: 0, width: cutX, height: rect.height)).addClip()
+                        NSBezierPath(roundedRect: flipped, xRadius: corner, yRadius: corner).fill()
+                        NSGraphicsContext.restoreGraphicsState()
+                        continue
+                    }
+                    let corner = (part == actions.bar ? (compact ? 16 : 24) : min(12, part.height / 2)) * s
                     NSBezierPath(roundedRect: flipped, xRadius: corner, yRadius: corner).fill()
                 }
                 return true

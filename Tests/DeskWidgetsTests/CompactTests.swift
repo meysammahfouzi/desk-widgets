@@ -104,8 +104,8 @@ struct CompactTests {
     @Test(arguments: Module.allCases)
     func aSmallWidgetIsSmallerThanTheFullOne(module: Module) {
         let size = CompactLayout.size(for: module)
-        #expect(size.width <= WidgetLayout.widget.width)
-        #expect(size.height < WidgetLayout.widget.height)
+        #expect(size.width <= WidgetLayout.size(for: module).width)
+        #expect(size.height < WidgetLayout.size(for: module).height)
     }
 
     @MainActor
@@ -454,7 +454,7 @@ struct FlagBadgeEdgeTests {
 @MainActor
 struct SizePerFormTests {
     private func width(_ module: Module, compact: Bool, round: Bool = false, scale: CGFloat) -> CGFloat {
-        let size = compact ? CompactLayout.size(for: module, round: round) : WidgetLayout.widget
+        let size = compact ? CompactLayout.size(for: module, round: round) : WidgetLayout.size(for: module)
         return (size.width * scale).rounded()
     }
 
@@ -817,20 +817,26 @@ struct RevealTests {
 @MainActor
 struct ClockDateTests {
     @Test(arguments: [CGFloat(0.25), 0.4, 1.0, 3.0], [false, true])
-    func thePanelIsReadableAndClearOfTheClock(scale: CGFloat, above: Bool) {
-        for round in [false, true] {
-            let clock = CompactLayout.size(for: .clock, round: round)
-            let layout = BarHoverLayout(dateFor: clock, scale: scale, above: above, atLeftEdge: false,
-                                        atRightEdge: false)
-            let date = layout.date!
-            #expect(layout.buttons.isEmpty && layout.time == nil)
-            #expect(layout.bar.size == clock)
-            #expect(above ? date.maxY <= layout.bar.minY : date.minY >= layout.bar.maxY)
-            #expect(date.width >= layout.fontSize * 7)   // room for "14 September"
-            #expect(date.midX == layout.bar.midX)
-            let whole = CGRect(origin: .zero, size: layout.size)
-            #expect(layout.parts.allSatisfy { whole.contains($0) })
-        }
+    func theWingIsBesideTheClockAndStaysInTheWindow(scale: CGFloat, round: Bool) {
+        for onRight in [false, true] { check(scale: scale, round: round, onRight: onRight) }
+    }
+
+    private func check(scale: CGFloat, round: Bool, onRight: Bool) {
+        let clock = CompactLayout.size(for: .clock, round: round)
+        let layout = BarHoverLayout(wingFor: clock, label: "Wednesday\n14 September", scale: scale,
+                                    onRight: onRight, round: round, fillHeight: true)
+        let wing = layout.time!
+        #expect(layout.buttons.isEmpty)
+        #expect(layout.bar.size == clock)
+        #expect(layout.size.height == clock.height)
+        // As tall as the ring (a circle's own margin left out), or as the pill.
+        #expect(wing.height == clock.height - (round ? 2 * CompactLayout.badgeMargin : 0))
+        #expect(layout.wingLines == 2)
+        #expect(layout.fontSize * 2 <= wing.height)
+        #expect(wing.width - layout.wingTuck >= layout.fontSize * 6)   // room for "14 September"
+        #expect(onRight ? wing.maxX == layout.size.width : wing.minX == 0)
+        let whole = CGRect(origin: .zero, size: layout.size)
+        #expect(layout.parts.allSatisfy { whole.contains($0) })
     }
 
     private func clockPanel(round: Bool) -> FloatingPanel {
@@ -841,12 +847,14 @@ struct ClockDateTests {
     }
 
     @Test(arguments: [false, true])
-    func hoveringOpensItAndTheClockStaysPut(round: Bool) {
+    func hoveringSlidesTheDateOutToTheLeftAndTheClockStaysPut(round: Bool) {
         let clock = clockPanel(round: round)
         let rest = clock.frame
         clock.hover.isHovering = true
-        #expect(clock.hover.actions?.date != nil)
-        #expect(clock.frame.height > rest.height)
+        #expect(clock.hover.actions?.time != nil)
+        #expect(clock.frame.width > rest.width)
+        #expect(clock.frame.height == rest.height)
+        #expect(clock.frame.maxX == rest.maxX)   // grew to the left
         #expect(clock.restFrame == rest)
         clock.hover.isHovering = false
         #expect(clock.frame == rest)
@@ -860,7 +868,7 @@ struct ClockDateTests {
         #expect(clock.frame == rest)
     }
 
-    @Test func aDockedBarStaysPutAndThePanelOpensPastIt() {
+    @Test func aDockedBarStaysPutWhileTheDateSlidesOut() {
         let clock = clockPanel(round: false)
         let rest = clock.frame
         let bar = FloatingPanel(module: .timer, scale: 1, compact: true)
@@ -871,11 +879,8 @@ struct ClockDateTests {
         defer { clock.removeChildWindow(bar) }
         clock.hover.isHovering = true
         #expect(bar.frame == docked)
-        let layout = clock.hover.actions!
-        let dateTop = clock.frame.maxY - layout.date!.minY * layout.scale
-        #expect(dateTop <= docked.minY + 1)   // below the bar, not under it
         bar.fitBar(under: clock)
-        #expect(bar.frame.size == docked.size)   // the open panel does not widen the bar
+        #expect(bar.frame.size == docked.size)   // the wing does not widen the bar
         clock.hover.isHovering = false
         #expect(bar.frame == docked)
         #expect(clock.frame == rest)

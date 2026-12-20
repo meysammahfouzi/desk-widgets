@@ -48,6 +48,9 @@ struct Ink {
 /// Sizes at 100%. The drop-down panels sit under the widget when it is open.
 enum WidgetLayout {
     static let widget = CGSize(width: 338, height: 176)
+    /// Days until is one short row, so its window is smaller than the others'.
+    static let daysUntil = CGSize(width: 338, height: 128)
+    static func size(for module: Module) -> CGSize { module == .daysUntil ? daysUntil : widget }
     /// Space between a widget and its drop-down panels, and between widgets when first stacked.
     static let trayGap: CGFloat = 8
     /// Height of each drop-down panel.
@@ -72,9 +75,10 @@ struct ScaledMeter: View {
             return window.actions?.size
                 ?? CompactLayout.size(for: module, barWidth: window.barWidth, round: window.round)
         }
+        if let actions = window.actions { return actions.size }   // the full Days until, with its wing out
         return CGSize(
-            width: WidgetLayout.widget.width,
-            height: WidgetLayout.widget.height + WidgetLayout.trayExtra(panels: deck.panelCount(for: module))
+            width: WidgetLayout.size(for: module).width,
+            height: WidgetLayout.size(for: module).height + WidgetLayout.trayExtra(panels: deck.panelCount(for: module))
         )
     }
     private var panel: FloatingPanel? {
@@ -88,16 +92,22 @@ struct ScaledMeter: View {
                 if compact {
                     ZStack(alignment: .topLeading) {
                         if let layout = window.actions {
-                            if module == .clock { ClockDatePanel(layout: layout) } else { TimerHoverExtras(layout: layout) }
+                            if module == .clock { ClockDateWing(layout: layout) }
+                            else if module == .daysUntil { DaysUntilWing(layout: layout) }
+                            else { TimerHoverExtras(layout: layout) }
                         }
                         CompactView(module: module)
                             .overlay(alignment: .topLeading) { CompactHoverControls(module: module) }
                             .offset(x: window.actions?.bar.minX ?? 0, y: window.actions?.bar.minY ?? 0)
                     }
                 } else {
-                    MeterView(module: module)
-                        .frame(width: WidgetLayout.widget.width, height: WidgetLayout.widget.height)
-                        .overlay(alignment: .topTrailing) { HoverControls(module: module) }
+                    ZStack(alignment: .topLeading) {
+                        if let layout = window.actions, module == .daysUntil { DaysUntilWing(layout: layout) }
+                        MeterView(module: module)
+                            .frame(width: WidgetLayout.size(for: module).width, height: WidgetLayout.size(for: module).height)
+                            .overlay(alignment: .topTrailing) { HoverControls(module: module) }
+                            .offset(x: window.actions?.bar.minX ?? 0)
+                    }
                 }
                 if deck.panelCount(for: module) > 0 {
                     DrawerView(module: module)
@@ -120,6 +130,7 @@ struct ScaledMeter: View {
                             ))
                         }
                     } }
+                    if module == .daysUntil { DaysUntilMenu() }
                     if Module.allCases.count > 1 {
                         Menu("Modules") {
                             ForEach(Module.allCases) { module in
@@ -148,6 +159,7 @@ struct MeterView: View {
             case .clock: ClockFace()
             case .timer: TimerFace()
             case .ip: IPFace()
+            case .daysUntil: DaysUntilFace()
             }
         }
         .padding(14)
@@ -323,6 +335,7 @@ struct DrawerView: View {
         case .clock: ZonesPanel()
         case .timer: EmptyView()
         case .ip: IPPanel()
+        case .daysUntil: EmptyView()
         }
     }
 }
@@ -378,5 +391,32 @@ struct ListPanel: View {
         .padding(.vertical, 10)
         .frame(width: WidgetLayout.widget.width, height: WidgetLayout.trayHeight, alignment: .topLeading)
         .background(PanelBackground())
+    }
+}
+
+/// The right-click entries of the Days until widget: add a date, and edit or delete each one.
+struct DaysUntilMenu: View {
+    @ObservedObject private var state = DaysUntilState.shared
+
+    var body: some View {
+        Button("Add date…") {
+            if let r = DaysUntilEditor.ask(title: "Add a date", label: "", date: Date()) {
+                state.add(label: r.label, date: r.date)
+            }
+        }
+        ForEach(state.items) { item in
+            Menu(item.label.isEmpty ? item.date.formatted(date: .abbreviated, time: .omitted) : item.label) {
+                Button("Edit…") {
+                    if let r = DaysUntilEditor.ask(title: "Edit date", label: item.label, date: item.date) {
+                        var changed = item
+                        changed.label = r.label
+                        changed.date = r.date
+                        state.update(changed)
+                    }
+                }
+                Button("Delete") { state.remove(item) }
+            }
+        }
+        Divider()
     }
 }

@@ -5,6 +5,7 @@ enum Module: String, CaseIterable, Identifiable {
     case clock
     case timer
     case ip
+    case daysUntil
 
     var id: String { rawValue }
 
@@ -13,6 +14,7 @@ enum Module: String, CaseIterable, Identifiable {
         case .clock: return "Clock"
         case .timer: return "Timer"
         case .ip: return "IP"
+        case .daysUntil: return "Days until"
         }
     }
 
@@ -22,6 +24,7 @@ enum Module: String, CaseIterable, Identifiable {
         case .clock: return "clock"
         case .timer: return "timer"
         case .ip: return "globe"
+        case .daysUntil: return "calendar"
         }
     }
 
@@ -31,6 +34,7 @@ enum Module: String, CaseIterable, Identifiable {
         case .clock: return 1   // time zones (no way to open it yet)
         case .timer: return 0
         case .ip: return 1      // public IP vs WebRTC IP
+        case .daysUntil: return 0
         }
     }
 }

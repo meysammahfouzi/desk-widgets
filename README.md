@@ -28,6 +28,7 @@ this project grew out of.
 | **Clock** | Clock with the weekday and date, with a choice of two faces: analog, or Orbit (the hour and a minute trace) |
 | **Timer** | Countdown ring. Click 5, 10, 15, 25, 30 or 60 min to start; pause, add a minute or cancel while it runs |
 | **IP** | Flag, address and country of your public IP, so you can see at a glance whether a VPN is on. Warns on a WebRTC leak. Open the drop-down for the public and WebRTC addresses |
+| **Days until** | Days left until a date you pick, with a label (a trip, a deadline). Right-click for **Add date…**, and **Edit…** or **Delete** for each one; dates are remembered. With several dates it shows the nearest one still to come, and pointing at the full widget slides the next one out to its left; on the day it says "Today", and after the last one has passed it counts the days ago. Minimizes to a round badge; point at it and the event name slides out of the ring to its left. Switched off at first on an existing install: turn it on from the **+** button or the Modules menu |
 
 Planned: Pomodoro, weather for your city, calendar.
 For a CPU and RAM monitor, see [Ring Meter](https://github.com/meysammahfouzi/ring-meter-mac),
@@ -54,7 +55,7 @@ which is a separate app.
   clock with old-style digits, the Timer to a narrow bar that fills as time passes (red and blinking when done) or a round dial with its ring and the time left, IP to
   the flag filling a circle (a leak keeps its red ring and badge). Point at it again to expand or close
   it. The Timer's bar docks under the Clock, as wide as it, and moves with it; drag it away to place it anywhere.
-  Pointing at the minimized clock opens a panel with today's date.
+  Pointing at the minimized clock slides today's date out to its left, as a wing.
   Every widget remembers one size for its full form and another for its small one.
   Both forms have a refresh button to look the address up again.
 - **Close and open from the widget.** Point at a widget and small buttons appear in its
@@ -116,7 +117,8 @@ Sources/DeskWidgets/
   TimerBarActions.swift  the buttons under the minimized timer bar
   SevenSegment.swift   the digital clock's digits
   Reveal.swift         the pop-in animation of the hover controls
-  ClockDatePanel.swift   today's date by the minimized clock
+  DaysUntilState.swift   the dates, the day count and the add/edit dialog
+  DaysUntilViews.swift   the Days until widget and its round badge
   ClockViews.swift     Clock widget (and a time zones panel, not shown yet)
   TimerState.swift     countdown logic, alert sound and notification
   TimerViews.swift     Timer widget: ring, preset and control buttons
