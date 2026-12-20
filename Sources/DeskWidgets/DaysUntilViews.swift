@@ -22,7 +22,7 @@ struct DaysUntilFace: View {
             let days = DaysUntil.days(from: now, to: item.date)
             let color = days == 0 ? Color(hex: 0x4CD08A) : days < 0 ? ink.soft : ink.strong
             let number = Text(DaysUntil.headline(days: days))
-                .font(.system(size: days == 0 ? 46 : 68, weight: .bold, design: .rounded))
+                .font(.system(size: days == 0 ? 46 : abs(days) >= 100 ? 52 : 68, weight: .bold, design: .rounded))
                 .lineLimit(1)
                 .foregroundColor(color)
             let caption = Text(DaysUntil.caption(days: days))
@@ -30,14 +30,15 @@ struct DaysUntilFace: View {
                 .lineLimit(1)
                 .foregroundColor(ink.soft)
             let name = Text(item.label.isEmpty ? item.date.formatted(date: .abbreviated, time: .omitted) : item.label)
-                .font(.system(size: legibleSize(22, scale: widgetScale, cap: 28), weight: .medium))
-                .foregroundColor(ink.faint)
+                .font(.system(size: legibleSize(32, scale: widgetScale, cap: 40), weight: .semibold))
+                .foregroundColor(ink.strong)
             // The number on the left, the words on the right. A long name wraps and shrinks to fit.
             HStack(spacing: 18) {
                 number.fixedSize()
                 VStack(alignment: .leading, spacing: 2) {
-                    if days != 0 { caption.minimumScaleFactor(0.6) }
-                    name.lineLimit(2).minimumScaleFactor(0.6)
+                    // Only after the date, where a bare number would be ambiguous.
+                    if days < 0 { caption.minimumScaleFactor(0.6) }
+                    name.lineLimit(2).minimumScaleFactor(0.5)
                 }
             }
             .padding(.horizontal, 4)
