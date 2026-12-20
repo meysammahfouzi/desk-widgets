@@ -155,7 +155,7 @@ enum DaysUntilEditor {
         picker.dateValue = max(date, picker.minDate!)
         picker.sizeToFit()
 
-        let width: CGFloat = 260
+        let width: CGFloat = 310
         let target = QuickDateTarget(picker: picker)
         let buttons = QuickDate.allCases.map { quick -> NSButton in
             let button = NSButton(title: quick.title, target: target, action: #selector(QuickDateTarget.choose(_:)))
