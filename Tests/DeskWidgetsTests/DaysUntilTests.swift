@@ -118,4 +118,38 @@ struct DaysUntilTests {
         #expect(panel.hover.actions == nil)
         #expect(panel.frame.width == rest.width)
     }
+
+    @Test func theWingOfTheFullWidgetShowsTheNextDate() {
+        let now = date(2026, 12, 20)
+        let a = CountdownDate(label: "Trip", date: date(2026, 12, 25))
+        let b = CountdownDate(label: "Wedding", date: date(2027, 1, 3))
+        let c = CountdownDate(label: "", date: date(2027, 2, 1))
+        let past = CountdownDate(label: "Old", date: date(2026, 12, 1))
+        #expect(DaysUntil.wingText([a], now: now, compact: false, calendar: cal) == nil)
+        #expect(DaysUntil.wingText([past, a], now: now, compact: false, calendar: cal) == nil)
+        #expect(DaysUntil.wingText([b, a], now: now, compact: false, calendar: cal) == "Wedding · 14 days")
+        #expect(DaysUntil.wingText([a, c], now: now, compact: false, calendar: cal) == "43 days")
+        #expect(DaysUntil.wingText([a, b], now: now, compact: true, calendar: cal) == "Trip")
+        #expect(DaysUntil.wingText([CountdownDate(label: "", date: date(2026, 12, 25))], now: now, compact: true, calendar: cal) == nil)
+    }
+
+    @Test func theFullWidgetGrowsToTheLeftOnHoverOnlyWithSeveralDates() {
+        let state = DaysUntilState.shared
+        defer { state.items.forEach { state.remove($0) } }
+        state.add(label: "Trip", date: Date().addingTimeInterval(5 * 86400))
+        let panel = FloatingPanel(module: .daysUntil, scale: 1, compact: false)
+        let rest = panel.frame
+        panel.hover.isHovering = true
+        #expect(panel.hover.actions == nil)
+        #expect(panel.frame == rest)
+        panel.hover.isHovering = false
+        state.add(label: "Wedding", date: Date().addingTimeInterval(40 * 86400))
+        panel.hover.isHovering = true
+        #expect(panel.hover.actions != nil)
+        #expect(panel.frame.width > rest.width)
+        #expect(panel.frame.height == rest.height)
+        #expect(panel.frame.maxX == rest.maxX || panel.frame.minX == rest.minX)
+        panel.hover.isHovering = false
+        #expect(panel.frame.width == rest.width)
+    }
 }

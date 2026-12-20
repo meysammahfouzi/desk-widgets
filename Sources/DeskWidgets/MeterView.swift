@@ -75,6 +75,7 @@ struct ScaledMeter: View {
             return window.actions?.size
                 ?? CompactLayout.size(for: module, barWidth: window.barWidth, round: window.round)
         }
+        if let actions = window.actions { return actions.size }   // the full Days until, with its wing out
         return CGSize(
             width: WidgetLayout.size(for: module).width,
             height: WidgetLayout.size(for: module).height + WidgetLayout.trayExtra(panels: deck.panelCount(for: module))
@@ -100,9 +101,13 @@ struct ScaledMeter: View {
                             .offset(x: window.actions?.bar.minX ?? 0, y: window.actions?.bar.minY ?? 0)
                     }
                 } else {
-                    MeterView(module: module)
-                        .frame(width: WidgetLayout.size(for: module).width, height: WidgetLayout.size(for: module).height)
-                        .overlay(alignment: .topTrailing) { HoverControls(module: module) }
+                    ZStack(alignment: .topLeading) {
+                        if let layout = window.actions, module == .daysUntil { DaysUntilWing(layout: layout) }
+                        MeterView(module: module)
+                            .frame(width: WidgetLayout.size(for: module).width, height: WidgetLayout.size(for: module).height)
+                            .overlay(alignment: .topTrailing) { HoverControls(module: module) }
+                            .offset(x: window.actions?.bar.minX ?? 0)
+                    }
                 }
                 if deck.panelCount(for: module) > 0 {
                     DrawerView(module: module)

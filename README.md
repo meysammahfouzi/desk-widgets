@@ -28,7 +28,7 @@ this project grew out of.
 | **Clock** | Clock with the weekday and date, with a choice of two faces: analog, or Orbit (the hour and a minute trace) |
 | **Timer** | Countdown ring. Click 5, 10, 15, 25, 30 or 60 min to start; pause, add a minute or cancel while it runs |
 | **IP** | Flag, address and country of your public IP, so you can see at a glance whether a VPN is on. Warns on a WebRTC leak. Open the drop-down for the public and WebRTC addresses |
-| **Days until** | Days left until a date you pick, with a label (a trip, a deadline). Right-click for **Add date…**, and **Edit…** or **Delete** for each one; dates are remembered. With several dates it shows the nearest one still to come; on the day it says "Today", and after the last one has passed it counts the days ago. Minimizes to a round badge; point at it and the event name slides out of the ring to its left. Switched off at first on an existing install: turn it on from the **+** button or the Modules menu |
+| **Days until** | Days left until a date you pick, with a label (a trip, a deadline). Right-click for **Add date…**, and **Edit…** or **Delete** for each one; dates are remembered. With several dates it shows the nearest one still to come, and pointing at the full widget slides the next one out to its left; on the day it says "Today", and after the last one has passed it counts the days ago. Minimizes to a round badge; point at it and the event name slides out of the ring to its left. Switched off at first on an existing install: turn it on from the **+** button or the Modules menu |
 
 Planned: Pomodoro, weather for your city, calendar.
 For a CPU and RAM monitor, see [Ring Meter](https://github.com/meysammahfouzi/ring-meter-mac),

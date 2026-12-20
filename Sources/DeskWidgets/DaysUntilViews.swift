@@ -97,9 +97,10 @@ struct DaysUntilWing: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             Color.clear.frame(width: layout.size.width, height: layout.size.height)
-            if let rect = layout.time, let item = DaysUntil.shown(state.items, now: Date()) {
-                let tuck = BarHoverLayout.wingTuck
-                Text(item.label)
+            if let rect = layout.time,
+               let text = DaysUntil.wingText(state.items, now: Date(), compact: layout.wingCut > 0) {
+                let tuck = layout.wingTuck
+                Text(text)
                     .font(.system(size: layout.fontSize, weight: .semibold))
                     .foregroundColor(ink.strong)
                     .lineLimit(1)
@@ -122,8 +123,9 @@ struct DaysUntilWing: View {
         // Nothing of the wing shows on the badge's far side, however far it is pushed in.
         .mask(alignment: .topLeading) {
             Rectangle()
-                .frame(width: layout.timeOnRight ? layout.size.width - layout.bar.midX : layout.bar.midX)
-                .offset(x: layout.timeOnRight ? layout.bar.midX : 0)
+                .frame(width: layout.timeOnRight ? layout.size.width - layout.bar.maxX + layout.wingCut
+                                                 : layout.bar.minX + layout.wingCut)
+                .offset(x: layout.timeOnRight ? layout.bar.maxX - layout.wingCut : 0)
         }
     }
 }

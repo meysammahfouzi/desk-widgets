@@ -24,6 +24,25 @@ enum DaysUntil {
         return items.max(by: { $0.date < $1.date })
     }
 
+    /// The date after the one shown: the second nearest that is today or later.
+    static func following(_ items: [CountdownDate], now: Date, calendar: Calendar = .current) -> CountdownDate? {
+        let upcoming = items.filter { days(from: now, to: $0.date, calendar: calendar) >= 0 }.sorted { $0.date < $1.date }
+        return upcoming.count > 1 ? upcoming[1] : nil
+    }
+
+    /// What the wing says: the shown date's name beside the small badge, or the next date ("Name · 20 days")
+    /// beside the full widget. nil when there is nothing to show.
+    static func wingText(_ items: [CountdownDate], now: Date, compact: Bool, calendar: Calendar = .current) -> String? {
+        if compact {
+            guard let item = shown(items, now: now, calendar: calendar), !item.label.isEmpty else { return nil }
+            return item.label
+        }
+        guard let next = following(items, now: now, calendar: calendar) else { return nil }
+        let count = days(from: now, to: next.date, calendar: calendar)
+        let when = count == 0 ? "today" : count == 1 ? "1 day" : "\(count) days"
+        return next.label.isEmpty ? when : "\(next.label) · \(when)"
+    }
+
     /// The big text: the number of days, or "Today".
     static func headline(days: Int) -> String {
         days == 0 ? "Today" : "\(abs(days))"

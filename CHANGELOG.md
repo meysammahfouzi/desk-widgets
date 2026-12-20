@@ -6,7 +6,7 @@ Hand-written, grouped under **Feature** / **Bug fix** / **Improvement**. Newest 
 
 ### Feature
 
-- A **Days until** widget: counts the days to a date you pick, with a label. Right-click to add, edit or delete dates; they are remembered between launches. Several dates are allowed and the nearest one still to come is shown. On the day it says "Today", and once every date has passed it shows the days ago. It has the solid and glass looks, the hover close cross and a round compact badge that slides the event name out of its ring, as a wing to the left, while the pointer is on it (#12).
+- A **Days until** widget: counts the days to a date you pick, with a label. Right-click to add, edit or delete dates; they are remembered between launches. Several dates are allowed and the nearest one still to come is shown. On the day it says "Today", and once every date has passed it shows the days ago. It has the solid and glass looks, the hover close cross and a round compact badge that slides the event name out of its ring, as a wing to the left, while the pointer is on it. With several dates, the full widget slides out the next date in a wing to the left on hover (#12).
 
 ## 1.7.0 - 2026-12-16
 

@@ -89,12 +89,16 @@ struct BarHoverLayout: Equatable {
         date = CGRect(x: 0, y: above ? 0 : clock.height + apart, width: width, height: height)
     }
 
-    /// How far the Days until wing reaches in behind the badge: to its middle, so it looks attached to the ring.
-    static let wingTuck: CGFloat = 60
+    /// How far the Days until wing reaches in behind the widget, and how far in it is cut off:
+    /// to the badge's middle for the small form, so it looks attached to the ring; the full widget's edge.
+    var wingTuck: CGFloat = 60
+    var wingCut: CGFloat = 60
 
     /// The small Days until badge with its event name in a wing that slides out of it, to the left (or the
     /// right). The wing's rect runs in behind the badge; the badge keeps its place.
-    init(wingFor badge: CGSize, label: String, scale: CGFloat, onRight: Bool) {
+    init(wingFor badge: CGSize, label: String, scale: CGFloat, onRight: Bool, full: Bool = false) {
+        wingTuck = full ? 20 : 60
+        wingCut = full ? 0 : 60
         status = .idle
         self.scale = scale
         above = false
@@ -106,8 +110,8 @@ struct BarHoverLayout: Equatable {
         let height = min(badge.height, (font * 1.7 + 14).rounded())
         size = CGSize(width: badge.width + visible, height: badge.height)
         bar = CGRect(x: onRight ? 0 : visible, y: 0, width: badge.width, height: badge.height)
-        time = CGRect(x: onRight ? badge.width - Self.wingTuck : 0, y: ((badge.height - height) / 2).rounded(),
-                      width: visible + Self.wingTuck, height: height)
+        time = CGRect(x: onRight ? badge.width - wingTuck : 0, y: ((badge.height - height) / 2).rounded(),
+                      width: visible + wingTuck, height: height)
         buttons = []
     }
 
