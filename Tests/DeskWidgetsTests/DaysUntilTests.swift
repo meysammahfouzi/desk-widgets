@@ -118,4 +118,12 @@ struct DaysUntilTests {
         #expect(panel.hover.actions == nil)
         #expect(panel.frame.width == rest.width)
     }
+
+    @Test func quickDatesCountFromNow() {
+        let now = date(2026, 1, 31)
+        #expect(QuickDate.tomorrow.date(from: now, calendar: cal) == date(2026, 2, 1))
+        #expect(QuickDate.week.date(from: now, calendar: cal) == date(2026, 2, 7))
+        #expect(QuickDate.month.date(from: now, calendar: cal) == date(2026, 2, 28))
+        #expect(QuickDate.year.date(from: now, calendar: cal) == date(2027, 1, 31))
+    }
 }

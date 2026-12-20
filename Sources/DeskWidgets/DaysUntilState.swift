@@ -88,33 +88,97 @@ final class DaysUntilState: ObservableObject {
     }
 }
 
-/// The dialog behind "Add date…" and "Edit": a label and a date. A real alert, which works from a
-/// window that never takes focus.
+/// The quick choices next to the calendar in the dialog.
+enum QuickDate: Int, CaseIterable {
+    case tomorrow, week, month, year
+
+    var title: String {
+        switch self {
+        case .tomorrow: return "Tomorrow"
+        case .week: return "1 week"
+        case .month: return "1 month"
+        case .year: return "1 year"
+        }
+    }
+
+    /// The date this far from `now` (calendar months and years, so Jan 31 plus a month is the end of February).
+    func date(from now: Date, calendar: Calendar = .current) -> Date {
+        let component: Calendar.Component
+        let value: Int
+        switch self {
+        case .tomorrow: (component, value) = (.day, 1)
+        case .week: (component, value) = (.day, 7)
+        case .month: (component, value) = (.month, 1)
+        case .year: (component, value) = (.year, 1)
+        }
+        return calendar.date(byAdding: component, value: value, to: now) ?? now
+    }
+}
+
+/// Sets the dialog's date from a quick button.
+@MainActor
+private final class QuickDateTarget: NSObject {
+    let picker: NSDatePicker
+    init(picker: NSDatePicker) { self.picker = picker }
+
+    @objc func choose(_ sender: NSButton) {
+        guard let quick = QuickDate(rawValue: sender.tag) else { return }
+        picker.dateValue = quick.date(from: Date())
+    }
+}
+
+/// The dialog behind "Add date…" and "Edit": a label, quick buttons and a calendar. A real alert, which
+/// works from a window that never takes focus.
 @MainActor
 enum DaysUntilEditor {
     /// Returns the label and date the user confirmed, or nil on cancel.
     static func ask(title: String, label: String, date: Date) -> (label: String, date: Date)? {
-        let field = NSTextField(frame: NSRect(x: 0, y: 34, width: 260, height: 24))
-        field.stringValue = label
-        field.placeholderString = "Label (for example: Trip)"
-        let picker = NSDatePicker(frame: NSRect(x: 0, y: 0, width: 260, height: 28))
-        picker.datePickerStyle = .textFieldAndStepper
-        picker.datePickerElements = .yearMonthDay
-        // Only today or later: a date in the past cannot be entered (an old one is moved up to today).
-        picker.minDate = Calendar.current.startOfDay(for: Date())
-        picker.dateValue = max(date, picker.minDate!)
-        let box = NSView(frame: NSRect(x: 0, y: 0, width: 260, height: 64))
-        box.addSubview(field)
-        box.addSubview(picker)
-
+        let form = makeForm(label: label, date: date)
         let alert = NSAlert()
         alert.messageText = title
-        alert.accessoryView = box
+        alert.accessoryView = form.box
         alert.addButton(withTitle: "Save")
         alert.addButton(withTitle: "Cancel")
         NSApp.activate(ignoringOtherApps: true)
-        alert.window.initialFirstResponder = field
+        alert.window.initialFirstResponder = form.field
         guard alert.runModal() == .alertFirstButtonReturn else { return nil }
-        return (field.stringValue.trimmingCharacters(in: .whitespaces), picker.dateValue)
+        return (form.field.stringValue.trimmingCharacters(in: .whitespaces), form.picker.dateValue)
+    }
+
+    /// The label field, the quick buttons and the calendar, in one view for the alert.
+    static func makeForm(label: String, date: Date) -> (box: NSView, field: NSTextField, picker: NSDatePicker) {
+        let picker = NSDatePicker(frame: .zero)
+        picker.datePickerStyle = .clockAndCalendar
+        picker.datePickerElements = .yearMonthDay
+        // Only today or later: past days are greyed out (an old date is moved up to today).
+        picker.minDate = Calendar.current.startOfDay(for: Date())
+        picker.dateValue = max(date, picker.minDate!)
+        picker.sizeToFit()
+
+        let width: CGFloat = 260
+        let target = QuickDateTarget(picker: picker)
+        let buttons = QuickDate.allCases.map { quick -> NSButton in
+            let button = NSButton(title: quick.title, target: target, action: #selector(QuickDateTarget.choose(_:)))
+            button.tag = quick.rawValue
+            button.controlSize = .small
+            button.bezelStyle = .rounded
+            return button
+        }
+        let row = NSStackView(views: buttons)
+        row.distribution = .fillEqually
+        row.spacing = 4
+        row.frame = NSRect(x: 0, y: picker.frame.height + 8, width: width, height: 22)
+
+        let field = NSTextField(frame: NSRect(x: 0, y: row.frame.maxY + 8, width: width, height: 24))
+        field.stringValue = label
+        field.placeholderString = "Label (for example: Trip)"
+
+        picker.frame.origin = NSPoint(x: (width - picker.frame.width) / 2, y: 0)
+        let box = NSView(frame: NSRect(x: 0, y: 0, width: width, height: field.frame.maxY))
+        [picker, row, field].forEach { box.addSubview($0) }
+
+        // The buttons keep their target alive through the view that holds them.
+        objc_setAssociatedObject(box, Unmanaged.passUnretained(box).toOpaque(), target, .OBJC_ASSOCIATION_RETAIN)
+        return (box, field, picker)
     }
 }
