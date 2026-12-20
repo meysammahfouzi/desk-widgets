@@ -104,8 +104,8 @@ struct CompactTests {
     @Test(arguments: Module.allCases)
     func aSmallWidgetIsSmallerThanTheFullOne(module: Module) {
         let size = CompactLayout.size(for: module)
-        #expect(size.width <= WidgetLayout.widget.width)
-        #expect(size.height < WidgetLayout.widget.height)
+        #expect(size.width <= WidgetLayout.size(for: module).width)
+        #expect(size.height < WidgetLayout.size(for: module).height)
     }
 
     @MainActor
@@ -454,7 +454,7 @@ struct FlagBadgeEdgeTests {
 @MainActor
 struct SizePerFormTests {
     private func width(_ module: Module, compact: Bool, round: Bool = false, scale: CGFloat) -> CGFloat {
-        let size = compact ? CompactLayout.size(for: module, round: round) : WidgetLayout.widget
+        let size = compact ? CompactLayout.size(for: module, round: round) : WidgetLayout.size(for: module)
         return (size.width * scale).rounded()
     }
 

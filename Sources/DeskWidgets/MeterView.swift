@@ -48,6 +48,9 @@ struct Ink {
 /// Sizes at 100%. The drop-down panels sit under the widget when it is open.
 enum WidgetLayout {
     static let widget = CGSize(width: 338, height: 176)
+    /// Days until is one short row, so its window is smaller than the others'.
+    static let daysUntil = CGSize(width: 300, height: 128)
+    static func size(for module: Module) -> CGSize { module == .daysUntil ? daysUntil : widget }
     /// Space between a widget and its drop-down panels, and between widgets when first stacked.
     static let trayGap: CGFloat = 8
     /// Height of each drop-down panel.
@@ -73,8 +76,8 @@ struct ScaledMeter: View {
                 ?? CompactLayout.size(for: module, barWidth: window.barWidth, round: window.round)
         }
         return CGSize(
-            width: WidgetLayout.widget.width,
-            height: WidgetLayout.widget.height + WidgetLayout.trayExtra(panels: deck.panelCount(for: module))
+            width: WidgetLayout.size(for: module).width,
+            height: WidgetLayout.size(for: module).height + WidgetLayout.trayExtra(panels: deck.panelCount(for: module))
         )
     }
     private var panel: FloatingPanel? {
@@ -96,7 +99,7 @@ struct ScaledMeter: View {
                     }
                 } else {
                     MeterView(module: module)
-                        .frame(width: WidgetLayout.widget.width, height: WidgetLayout.widget.height)
+                        .frame(width: WidgetLayout.size(for: module).width, height: WidgetLayout.size(for: module).height)
                         .overlay(alignment: .topTrailing) { HoverControls(module: module) }
                 }
                 if deck.panelCount(for: module) > 0 {

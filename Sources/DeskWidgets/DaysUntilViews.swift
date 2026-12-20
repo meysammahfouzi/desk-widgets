@@ -13,7 +13,7 @@ struct DaysUntilFace: View {
         TimelineView(.periodic(from: .now, by: 60)) { context in
             content(now: context.date)
         }
-        .frame(width: 310, height: 148)
+        .frame(width: WidgetLayout.daysUntil.width - 28, height: WidgetLayout.daysUntil.height - 28)
     }
 
     @ViewBuilder
@@ -22,29 +22,25 @@ struct DaysUntilFace: View {
             let days = DaysUntil.days(from: now, to: item.date)
             let color = days == 0 ? Color(hex: 0x4CD08A) : days < 0 ? ink.soft : ink.strong
             let number = Text(DaysUntil.headline(days: days))
-                .font(.system(size: days == 0 ? 50 : 68, weight: .bold, design: .rounded))
+                .font(.system(size: days == 0 ? 46 : 68, weight: .bold, design: .rounded))
                 .lineLimit(1)
                 .foregroundColor(color)
             let caption = Text(DaysUntil.caption(days: days))
                 .font(.system(size: legibleSize(24, scale: widgetScale, cap: 30), weight: .semibold))
+                .lineLimit(1)
                 .foregroundColor(ink.soft)
             let name = Text(item.label.isEmpty ? item.date.formatted(date: .abbreviated, time: .omitted) : item.label)
                 .font(.system(size: legibleSize(22, scale: widgetScale, cap: 28), weight: .medium))
-                .lineLimit(1)
                 .foregroundColor(ink.faint)
-            // Two columns (the number on the left, the words on the right) when they fit side by side;
-            // otherwise stacked, where a long name may shrink.
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 20) {
-                    number.fixedSize()
-                    VStack(alignment: .leading, spacing: 2) { caption.fixedSize(); name.fixedSize() }
-                }
-                VStack(spacing: 2) {
-                    number.minimumScaleFactor(0.5)
-                    caption
-                    name.minimumScaleFactor(0.6)
+            // The number on the left, the words on the right. A long name wraps and shrinks to fit.
+            HStack(spacing: 18) {
+                number.fixedSize()
+                VStack(alignment: .leading, spacing: 2) {
+                    if days != 0 { caption.minimumScaleFactor(0.6) }
+                    name.lineLimit(2).minimumScaleFactor(0.6)
                 }
             }
+            .padding(.horizontal, 4)
         } else {
             VStack(spacing: 6) {
                 Image(systemName: "calendar").font(.system(size: 40)).foregroundColor(ink.soft)

@@ -32,7 +32,7 @@ enum DaysUntil {
     /// The small text under the number.
     static func caption(days: Int) -> String {
         switch days {
-        case 0: return "It's the day"
+        case 0: return ""   // "Today" says it already
         case 1: return "day to go"
         case -1: return "day ago"
         case ..<0: return "days ago"

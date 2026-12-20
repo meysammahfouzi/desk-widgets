@@ -107,8 +107,8 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
             return hover.actions?.size
                 ?? CompactLayout.size(for: module, barWidth: hover.barWidth, round: hover.round)
         }
-        return NSSize(width: WidgetLayout.widget.width,
-                      height: WidgetLayout.widget.height + WidgetLayout.trayExtra(panels: trayPanels))
+        return NSSize(width: WidgetLayout.size(for: module).width,
+                      height: WidgetLayout.size(for: module).height + WidgetLayout.trayExtra(panels: trayPanels))
     }
 
     /// Blurs whatever is behind the widget. Only visible in glass mode.
@@ -127,7 +127,7 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
     init(module: Module, scale full: CGFloat, smallScale: CGFloat? = nil, compact: Bool, round: Bool = false) {
         self.module = module
         let scale = compact ? smallScale ?? full : full
-        let base = compact ? CompactLayout.size(for: module, round: round) : WidgetLayout.widget
+        let base = compact ? CompactLayout.size(for: module, round: round) : WidgetLayout.size(for: module)
         super.init(
             contentRect: NSRect(
                 origin: .zero,
@@ -309,7 +309,7 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
         let isBadge = CompactLayout.isBadge(module, round: hover.round)
         let actions = hover.actions
         let isRound = hover.round
-        let widgetHeight = WidgetLayout.widget.height * s
+        let widgetHeight = WidgetLayout.size(for: module).height * s
         let trayHeight = WidgetLayout.trayHeight * s
         let panels = trayPanels
         glassView.maskImage = NSImage(size: size, flipped: false) { rect in
