@@ -91,7 +91,7 @@ struct DaysUntilWing: View {
 
     var body: some View {
         SlideWing(layout: layout) {
-            DaysUntil.wingText(state.items, now: Date(), compact: layout.wingTuck == 60)
+            DaysUntil.wingText(state.items, now: Date(), compact: layout.wingCut > 0)
         }
     }
 }

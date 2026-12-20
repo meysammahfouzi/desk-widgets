@@ -332,6 +332,19 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
                         NSBezierPath(ovalIn: flipped.insetBy(dx: inset, dy: inset)).fill()
                         continue
                     }
+                    if part == actions.time, actions.isWing {
+                        // A wing: curved on its free end only. What goes under the widget is cut off at its edge.
+                        let corner = part.height / 2 * s
+                        let cutX = actions.timeOnRight ? (actions.bar.maxX - actions.wingCut) * s
+                                                       : (actions.bar.minX + actions.wingCut) * s
+                        NSGraphicsContext.saveGraphicsState()
+                        NSBezierPath(rect: actions.timeOnRight
+                            ? NSRect(x: cutX, y: 0, width: rect.width - cutX, height: rect.height)
+                            : NSRect(x: 0, y: 0, width: cutX, height: rect.height)).addClip()
+                        NSBezierPath(roundedRect: flipped, xRadius: corner, yRadius: corner).fill()
+                        NSGraphicsContext.restoreGraphicsState()
+                        continue
+                    }
                     let corner = (part == actions.bar ? (compact ? 16 : 24) : min(12, part.height / 2)) * s
                     NSBezierPath(roundedRect: flipped, xRadius: corner, yRadius: corner).fill()
                 }

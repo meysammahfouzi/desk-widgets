@@ -91,8 +91,11 @@ struct DaysUntilTests {
         #expect(layout.bar.size == badge)
         #expect(CGRect(origin: .zero, size: layout.size).contains(layout.bar))
         #expect(CGRect(origin: .zero, size: layout.size).contains(wing))
-        // The wing runs in behind the badge, to its middle, and sticks out on the chosen side.
-        #expect(onRight ? wing.minX == layout.bar.midX : wing.maxX == layout.bar.midX)
+        // The wing runs in behind the badge, past where it is cut off (the middle) by the curve of its own end,
+        // so only its straight edges reach the ring.
+        let cut = onRight ? layout.bar.maxX - layout.wingCut : layout.bar.minX + layout.wingCut
+        #expect(cut == layout.bar.midX)
+        #expect(onRight ? wing.minX <= cut - wing.height / 2 : wing.maxX >= cut + wing.height / 2)
         #expect(onRight ? wing.maxX == layout.size.width : wing.minX == 0)
         #expect(layout.bar.minY == 0 && layout.size.height == badge.height)
     }
