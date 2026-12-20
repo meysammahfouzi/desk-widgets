@@ -82,4 +82,39 @@ struct DaysUntilTests {
         #expect(!deck.enabled.contains(.daysUntil))
         #expect(deck.closedModules == [.daysUntil])
     }
+
+    @Test(arguments: [true, false], [0.25, 1.0, 3.0])
+    func theWingSitsBesideTheBadgeAndStaysInsideTheWindow(onRight: Bool, scale: Double) {
+        let badge = CompactLayout.size(for: .daysUntil)
+        let layout = BarHoverLayout(wingFor: badge, label: "Trip to Rome", scale: scale, onRight: onRight)
+        let wing = layout.time!
+        #expect(layout.bar.size == badge)
+        #expect(CGRect(origin: .zero, size: layout.size).contains(layout.bar))
+        #expect(CGRect(origin: .zero, size: layout.size).contains(wing))
+        #expect(!layout.bar.intersects(wing))
+        #expect(onRight ? wing.minX == layout.bar.maxX : wing.maxX == layout.bar.minX)
+        #expect(layout.bar.minY == 0 && layout.size.height == badge.height)
+    }
+
+    @Test func aLongerNameGetsAWiderWing() {
+        let badge = CompactLayout.size(for: .daysUntil)
+        let short = BarHoverLayout(wingFor: badge, label: "Trip", scale: 1, onRight: true).time!.width
+        let long = BarHoverLayout(wingFor: badge, label: "Wedding anniversary", scale: 1, onRight: true).time!.width
+        #expect(long > short)
+    }
+
+    @Test func theWindowGrowsBesideTheBadgeOnHoverAndShrinksBack() {
+        let state = DaysUntilState.shared
+        state.add(label: "Trip to Rome", date: Date().addingTimeInterval(5 * 86400))
+        defer { state.items.forEach { state.remove($0) } }
+        let panel = FloatingPanel(module: .daysUntil, scale: 1, compact: true)
+        let rest = panel.frame
+        panel.hover.isHovering = true
+        #expect(panel.hover.actions != nil)
+        #expect(panel.frame.width > rest.width)
+        #expect(panel.frame.height == rest.height)
+        panel.hover.isHovering = false
+        #expect(panel.hover.actions == nil)
+        #expect(panel.frame.width == rest.width)
+    }
 }

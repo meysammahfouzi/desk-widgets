@@ -81,3 +81,33 @@ struct DaysUntilBadge: View {
         .badgeShadow()
     }
 }
+
+/// The event name in a wing beside the small badge, while the pointer is on it.
+struct DaysUntilWing: View {
+    let layout: BarHoverLayout
+
+    @ObservedObject private var state = DaysUntilState.shared
+    @EnvironmentObject private var settings: AppSettings
+    @Environment(\.colorScheme) private var scheme
+
+    private var ink: Ink { .current(glass: settings.glass, scheme: scheme) }
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            Color.clear.frame(width: layout.size.width, height: layout.size.height)
+            if let rect = layout.time, let item = DaysUntil.shown(state.items, now: Date()) {
+                Text(item.label)
+                    .font(.system(size: layout.fontSize, weight: .semibold))
+                    .foregroundColor(ink.strong)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .padding(.horizontal, 12)
+                    .frame(width: rect.width, height: rect.height)
+                    .background(PanelBackground(cornerRadius: rect.height / 2))
+                    // Out from the badge, with the same spring as the Timer's buttons.
+                    .reveal(true, from: CGSize(width: layout.timeOnRight ? -14 : 14, height: 0))
+                    .offset(x: rect.minX, y: rect.minY)
+            }
+        }
+    }
+}

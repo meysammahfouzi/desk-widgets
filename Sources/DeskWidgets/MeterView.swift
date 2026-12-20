@@ -91,7 +91,9 @@ struct ScaledMeter: View {
                 if compact {
                     ZStack(alignment: .topLeading) {
                         if let layout = window.actions {
-                            if module == .clock { ClockDatePanel(layout: layout) } else { TimerHoverExtras(layout: layout) }
+                            if module == .clock { ClockDatePanel(layout: layout) }
+                            else if module == .daysUntil { DaysUntilWing(layout: layout) }
+                            else { TimerHoverExtras(layout: layout) }
                         }
                         CompactView(module: module)
                             .overlay(alignment: .topLeading) { CompactHoverControls(module: module) }

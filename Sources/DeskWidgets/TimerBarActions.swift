@@ -89,6 +89,24 @@ struct BarHoverLayout: Equatable {
         date = CGRect(x: 0, y: above ? 0 : clock.height + apart, width: width, height: height)
     }
 
+    /// The small Days until badge with its event name in a wing beside it (`onRight`, or on the left),
+    /// the same height as the badge, so the badge stays where it is.
+    init(wingFor badge: CGSize, label: String, scale: CGFloat, onRight: Bool) {
+        status = .idle
+        self.scale = scale
+        above = false
+        timeOnRight = onRight
+        let font = min(44, max(14, 11 / scale))
+        fontSize = font
+        let text = (label as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: font, weight: .semibold)])
+        let width = min(300, (text.width + 30).rounded(.up))
+        let height = min(badge.height, (font * 1.7 + 14).rounded())
+        size = CGSize(width: badge.width + width, height: badge.height)
+        bar = CGRect(x: onRight ? 0 : width, y: 0, width: badge.width, height: badge.height)
+        time = CGRect(x: onRight ? badge.width : 0, y: ((badge.height - height) / 2).rounded(), width: width, height: height)
+        buttons = []
+    }
+
     /// `round` is for the circle form, `barWidth` then being its diameter: no time beside it,
     /// and buttons centred under it unless that would leave the screen (`timeOnRight` at the left edge).
     init(status: TimerState.Status, scale: CGFloat, barWidth: CGFloat, above: Bool, timeOnRight: Bool,

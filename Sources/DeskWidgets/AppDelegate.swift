@@ -167,7 +167,7 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
         glassView.autoresizingMask = [.width, .height]
         container.addSubview(glassView)
 
-        if module == .timer || module == .clock {
+        if module == .timer || module == .clock || module == .daysUntil {
             hover.onHoverChange = { [weak self] hovering in
                 guard let self else { return }
                 if hovering { self.expand(for: self.status) } else { self.collapse() }
@@ -218,6 +218,10 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
             open(datePanelFor: rest, scale: s)
             return
         }
+        if module == .daysUntil {
+            open(wingFor: rest, scale: s)
+            return
+        }
         let round = hover.round
         let barWidth = CompactLayout.size(for: .timer, barWidth: hover.barWidth, round: round).width
         func layout(above: Bool, timeOnRight: Bool) -> BarHoverLayout {
@@ -231,6 +235,18 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
             atRightEdge = round && rest.maxX + (next.size.width - next.bar.width) / 2 * s > visible.maxX
             next = layout(above: rest.minY - (next.size.height * s - rest.height) < visible.minY,
                           timeOnRight: rest.minX - (next.size.width * s - rest.width) / (round ? 2 : 1) < visible.minX)
+        }
+        show(next, around: rest, scale: s)
+    }
+
+    /// Makes room beside the small Days until badge for its event name, on the side with room.
+    private func open(wingFor rest: NSRect, scale s: CGFloat) {
+        guard let item = DaysUntil.shown(DaysUntilState.shared.items, now: Date()), !item.label.isEmpty else { return }
+        let badge = CompactLayout.size(for: .daysUntil)
+        var next = BarHoverLayout(wingFor: badge, label: item.label, scale: s, onRight: true)
+        if let visible = (screen ?? NSScreen.main)?.visibleFrame,
+           rest.maxX + (next.size.width - badge.width) * s > visible.maxX {
+            next = BarHoverLayout(wingFor: badge, label: item.label, scale: s, onRight: false)
         }
         show(next, around: rest, scale: s)
     }
@@ -321,7 +337,7 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
                 for part in actions.parts {
                     let flipped = NSRect(x: part.minX * s, y: rect.height - part.maxY * s,
                                          width: part.width * s, height: part.height * s)
-                    if part == actions.bar && isRound {
+                    if part == actions.bar && (isRound || isBadge) {
                         let inset = CompactLayout.badgeMargin * s
                         NSBezierPath(ovalIn: flipped.insetBy(dx: inset, dy: inset)).fill()
                         continue
