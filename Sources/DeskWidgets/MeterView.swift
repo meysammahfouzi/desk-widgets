@@ -49,7 +49,7 @@ struct Ink {
 enum WidgetLayout {
     static let widget = CGSize(width: 338, height: 176)
     /// Days until is one short row, so its window is smaller than the others'.
-    static let daysUntil = CGSize(width: 300, height: 128)
+    static let daysUntil = CGSize(width: 338, height: 128)
     static func size(for module: Module) -> CGSize { module == .daysUntil ? daysUntil : widget }
     /// Space between a widget and its drop-down panels, and between widgets when first stacked.
     static let trayGap: CGFloat = 8
