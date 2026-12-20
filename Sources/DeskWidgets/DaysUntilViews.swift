@@ -82,13 +82,15 @@ struct DaysUntilBadge: View {
     }
 }
 
-/// The event name in a wing beside the small badge, while the pointer is on it.
+/// The event name in a wing that slides out from behind the small badge while the pointer is on it,
+/// as if it were part of the ring.
 struct DaysUntilWing: View {
     let layout: BarHoverLayout
 
     @ObservedObject private var state = DaysUntilState.shared
     @EnvironmentObject private var settings: AppSettings
     @Environment(\.colorScheme) private var scheme
+    @State private var out = false
 
     private var ink: Ink { .current(glass: settings.glass, scheme: scheme) }
 
@@ -96,18 +98,32 @@ struct DaysUntilWing: View {
         ZStack(alignment: .topLeading) {
             Color.clear.frame(width: layout.size.width, height: layout.size.height)
             if let rect = layout.time, let item = DaysUntil.shown(state.items, now: Date()) {
+                let tuck = BarHoverLayout.wingTuck
                 Text(item.label)
                     .font(.system(size: layout.fontSize, weight: .semibold))
                     .foregroundColor(ink.strong)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
-                    .padding(.horizontal, 12)
+                    // The text stays in the part that sticks out; the rest is behind the badge.
+                    .padding(.leading, layout.timeOnRight ? tuck + 8 : 14)
+                    .padding(.trailing, layout.timeOnRight ? 14 : tuck + 8)
                     .frame(width: rect.width, height: rect.height)
                     .background(PanelBackground(cornerRadius: rect.height / 2))
-                    // Out from the badge, with the same spring as the Timer's buttons.
-                    .reveal(true, from: CGSize(width: layout.timeOnRight ? -14 : 14, height: 0))
-                    .offset(x: rect.minX, y: rect.minY)
+                    // Starts all the way in, behind the badge (the window cuts off what would pass its edge).
+                    .offset(x: rect.minX + (out ? 0 : (layout.timeOnRight ? -rect.width : rect.width)), y: rect.minY)
+                    .onAppear {
+                        // On the next turn, once the window has grown, so only the slide is animated.
+                        RunLoop.main.perform(inModes: [.common]) {
+                            withAnimation(.spring(response: 0.4, dampingFraction: 0.78)) { out = true }
+                        }
+                    }
             }
+        }
+        // Nothing of the wing shows on the badge's far side, however far it is pushed in.
+        .mask(alignment: .topLeading) {
+            Rectangle()
+                .frame(width: layout.timeOnRight ? layout.size.width - layout.bar.midX : layout.bar.midX)
+                .offset(x: layout.timeOnRight ? layout.bar.midX : 0)
         }
     }
 }

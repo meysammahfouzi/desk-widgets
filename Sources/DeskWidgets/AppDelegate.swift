@@ -239,14 +239,15 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
         show(next, around: rest, scale: s)
     }
 
-    /// Makes room beside the small Days until badge for its event name, on the side with room.
+    /// Makes room beside the small Days until badge for its event name: the left side, or the right at the screen edge.
     private func open(wingFor rest: NSRect, scale s: CGFloat) {
         guard let item = DaysUntil.shown(DaysUntilState.shared.items, now: Date()), !item.label.isEmpty else { return }
         let badge = CompactLayout.size(for: .daysUntil)
-        var next = BarHoverLayout(wingFor: badge, label: item.label, scale: s, onRight: true)
+        // To the left, unless that runs off the screen.
+        var next = BarHoverLayout(wingFor: badge, label: item.label, scale: s, onRight: false)
         if let visible = (screen ?? NSScreen.main)?.visibleFrame,
-           rest.maxX + (next.size.width - badge.width) * s > visible.maxX {
-            next = BarHoverLayout(wingFor: badge, label: item.label, scale: s, onRight: false)
+           rest.minX - (next.size.width - badge.width) * s < visible.minX {
+            next = BarHoverLayout(wingFor: badge, label: item.label, scale: s, onRight: true)
         }
         show(next, around: rest, scale: s)
     }
