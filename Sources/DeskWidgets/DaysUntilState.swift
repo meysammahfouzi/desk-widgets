@@ -100,7 +100,9 @@ enum DaysUntilEditor {
         let picker = NSDatePicker(frame: NSRect(x: 0, y: 0, width: 260, height: 28))
         picker.datePickerStyle = .textFieldAndStepper
         picker.datePickerElements = .yearMonthDay
-        picker.dateValue = date
+        // Only today or later: a date in the past cannot be entered (an old one is moved up to today).
+        picker.minDate = Calendar.current.startOfDay(for: Date())
+        picker.dateValue = max(date, picker.minDate!)
         let box = NSView(frame: NSRect(x: 0, y: 0, width: 260, height: 64))
         box.addSubview(field)
         box.addSubview(picker)
