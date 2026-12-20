@@ -215,11 +215,7 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
         if isMouseDown() { return }
         let rest = frame
         let s = scale
-        if module == .clock {
-            open(datePanelFor: rest, scale: s)
-            return
-        }
-        if module == .daysUntil {
+        if module == .clock || module == .daysUntil {
             open(wingFor: rest, scale: s)
             return
         }
@@ -240,38 +236,27 @@ final class FloatingPanel: NSPanel, NSWindowDelegate {
         show(next, around: rest, scale: s)
     }
 
-    /// Makes room beside the small Days until badge for its event name: the left side, or the right at the screen edge.
+    /// Makes room beside the widget for its wing: the small Clock's date, the small Days until event name,
+    /// or the full Days until's next date. To the left, or the right at the screen edge.
     private func open(wingFor rest: NSRect, scale s: CGFloat) {
-        guard let text = DaysUntil.wingText(DaysUntilState.shared.items, now: Date(), compact: isCompact) else { return }
-        let full = !isCompact
-        let badge = full ? WidgetLayout.size(for: .daysUntil) : CompactLayout.size(for: .daysUntil)
-        // To the left, unless that runs off the screen.
-        var next = BarHoverLayout(wingFor: badge, label: text, scale: s, onRight: false, full: full)
+        let text: String
+        let badge: CGSize
+        let round: Bool
+        if module == .clock {
+            let now = Date()
+            text = ClockFormat.fullWeekday(now) + " · " + ClockFormat.fullDay(now)
+            badge = CompactLayout.size(for: .clock, round: hover.round)
+            round = hover.round
+        } else {
+            guard let wing = DaysUntil.wingText(DaysUntilState.shared.items, now: Date(), compact: isCompact) else { return }
+            text = wing
+            badge = isCompact ? CompactLayout.size(for: .daysUntil) : WidgetLayout.size(for: .daysUntil)
+            round = isCompact
+        }
+        var next = BarHoverLayout(wingFor: badge, label: text, scale: s, onRight: false, round: round)
         if let visible = (screen ?? NSScreen.main)?.visibleFrame,
            rest.minX - (next.size.width - badge.width) * s < visible.minX {
-            next = BarHoverLayout(wingFor: badge, label: text, scale: s, onRight: true, full: full)
-        }
-        show(next, around: rest, scale: s)
-    }
-
-    /// Makes room for the date under the small Clock, or over it at the bottom of the screen.
-    private func open(datePanelFor rest: NSRect, scale s: CGFloat) {
-        let size = CompactLayout.size(for: .clock, round: hover.round)
-        let visible = (screen ?? NSScreen.main)?.visibleFrame
-        // A docked bar stays where it is, so the date goes past it.
-        let docked = (childWindows ?? []).compactMap { ($0 as? FloatingPanel)?.restFrame }
-        let below = max(0, rest.minY - (docked.map(\.minY).min() ?? rest.minY))
-        let over = max(0, (docked.map(\.maxY).max() ?? rest.maxY) - rest.maxY)
-        func layout(above: Bool, left: Bool = false, right: Bool = false) -> BarHoverLayout {
-            BarHoverLayout(dateFor: size, scale: s, above: above, atLeftEdge: left, atRightEdge: right,
-                           clearance: (above ? over : below) / s)
-        }
-        var next = layout(above: false)
-        if let visible {
-            let above = rest.maxY - next.size.height * s < visible.minY
-            let overhang = (next.size.width - size.width) / 2 * s
-            next = layout(above: above, left: rest.minX - overhang < visible.minX,
-                          right: rest.maxX + overhang > visible.maxX)
+            next = BarHoverLayout(wingFor: badge, label: text, scale: s, onRight: true, round: round)
         }
         show(next, around: rest, scale: s)
     }

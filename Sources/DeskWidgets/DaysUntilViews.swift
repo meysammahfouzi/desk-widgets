@@ -88,6 +88,36 @@ struct DaysUntilWing: View {
     let layout: BarHoverLayout
 
     @ObservedObject private var state = DaysUntilState.shared
+
+    var body: some View {
+        SlideWing(layout: layout) {
+            DaysUntil.wingText(state.items, now: Date(), compact: layout.wingTuck == 60)
+        }
+    }
+}
+
+/// The small Clock's weekday and date in a wing that slides out of it.
+struct ClockDateWing: View {
+    let layout: BarHoverLayout
+
+    var body: some View {
+        SlideWing(layout: layout) {
+            let now = Date()
+            return ClockFormat.fullWeekday(now) + " · " + ClockFormat.fullDay(now)
+        }
+    }
+}
+
+/// A one-line pill that slides out from behind a widget, to the side the layout chose.
+struct SlideWing: View {
+    let layout: BarHoverLayout
+    let text: () -> String?
+
+    init(layout: BarHoverLayout, text: @escaping () -> String?) {
+        self.layout = layout
+        self.text = text
+    }
+
     @EnvironmentObject private var settings: AppSettings
     @Environment(\.colorScheme) private var scheme
     @State private var out = false
@@ -97,20 +127,19 @@ struct DaysUntilWing: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             Color.clear.frame(width: layout.size.width, height: layout.size.height)
-            if let rect = layout.time,
-               let text = DaysUntil.wingText(state.items, now: Date(), compact: layout.wingCut > 0) {
+            if let rect = layout.time, let text = text() {
                 let tuck = layout.wingTuck
                 Text(text)
                     .font(.system(size: layout.fontSize, weight: .semibold))
                     .foregroundColor(ink.strong)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
-                    // The text stays in the part that sticks out; the rest is behind the badge.
+                    // The text stays in the part that sticks out; the rest is behind the widget.
                     .padding(.leading, layout.timeOnRight ? tuck + 8 : 14)
                     .padding(.trailing, layout.timeOnRight ? 14 : tuck + 8)
                     .frame(width: rect.width, height: rect.height)
                     .background(PanelBackground(cornerRadius: rect.height / 2))
-                    // Starts all the way in, behind the badge (the window cuts off what would pass its edge).
+                    // Starts all the way in, behind the widget (the mask cuts off what would pass its edge).
                     .offset(x: rect.minX + (out ? 0 : (layout.timeOnRight ? -rect.width : rect.width)), y: rect.minY)
                     .onAppear {
                         // On the next turn, once the window has grown, so only the slide is animated.
@@ -120,7 +149,7 @@ struct DaysUntilWing: View {
                     }
             }
         }
-        // Nothing of the wing shows on the badge's far side, however far it is pushed in.
+        // Nothing of the wing shows on the widget's far side, however far it is pushed in.
         .mask(alignment: .topLeading) {
             Rectangle()
                 .frame(width: layout.timeOnRight ? layout.size.width - layout.bar.maxX + layout.wingCut

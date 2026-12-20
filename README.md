@@ -55,7 +55,7 @@ which is a separate app.
   clock with old-style digits, the Timer to a narrow bar that fills as time passes (red and blinking when done) or a round dial with its ring and the time left, IP to
   the flag filling a circle (a leak keeps its red ring and badge). Point at it again to expand or close
   it. The Timer's bar docks under the Clock, as wide as it, and moves with it; drag it away to place it anywhere.
-  Pointing at the minimized clock opens a panel with today's date.
+  Pointing at the minimized clock slides today's date out to its left, as a wing.
   Every widget remembers one size for its full form and another for its small one.
   Both forms have a refresh button to look the address up again.
 - **Close and open from the widget.** Point at a widget and small buttons appear in its
@@ -117,7 +117,6 @@ Sources/DeskWidgets/
   TimerBarActions.swift  the buttons under the minimized timer bar
   SevenSegment.swift   the digital clock's digits
   Reveal.swift         the pop-in animation of the hover controls
-  ClockDatePanel.swift   today's date by the minimized clock
   DaysUntilState.swift   the dates, the day count and the add/edit dialog
   DaysUntilViews.swift   the Days until widget and its round badge
   ClockViews.swift     Clock widget (and a time zones panel, not shown yet)
