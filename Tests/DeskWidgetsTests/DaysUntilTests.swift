@@ -1,0 +1,85 @@
+import Foundation
+import Testing
+@testable import DeskWidgets
+
+@MainActor
+struct DaysUntilTests {
+    /// A fixed calendar, so the tests do not depend on the machine's time zone.
+    var cal: Calendar {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = TimeZone(identifier: "Europe/Amsterdam")!
+        return c
+    }
+
+    func date(_ y: Int, _ m: Int, _ d: Int, _ h: Int = 12) -> Date {
+        cal.date(from: DateComponents(year: y, month: m, day: d, hour: h))!
+    }
+
+    func freshDefaults() -> UserDefaults {
+        let name = "DaysUntilTests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: name)!
+        defaults.removePersistentDomain(forName: name)
+        return defaults
+    }
+
+    @Test func countsWholeCalendarDays() {
+        #expect(DaysUntil.days(from: date(2026, 12, 20, 23), to: date(2026, 12, 20, 1), calendar: cal) == 0)
+        #expect(DaysUntil.days(from: date(2026, 12, 20, 23), to: date(2026, 12, 21, 1), calendar: cal) == 1)
+        #expect(DaysUntil.days(from: date(2026, 12, 20), to: date(2026, 12, 19), calendar: cal) == -1)
+        #expect(DaysUntil.days(from: date(2026, 12, 31), to: date(2027, 1, 1), calendar: cal) == 1)
+        #expect(DaysUntil.days(from: date(2026, 12, 20), to: date(2027, 12, 20), calendar: cal) == 365)
+    }
+
+    @Test func aClockChangeDoesNotShiftTheCount() {
+        // Amsterdam moves its clocks on 2027-03-28: that day has 23 hours.
+        #expect(DaysUntil.days(from: date(2027, 3, 27, 23), to: date(2027, 3, 29, 0), calendar: cal) == 2)
+        #expect(DaysUntil.days(from: date(2027, 3, 28, 0), to: date(2027, 3, 29, 0), calendar: cal) == 1)
+    }
+
+    @Test func showsTheNearestUpcomingDateThenTheLatestPastOne() {
+        let now = date(2026, 12, 20)
+        let past = CountdownDate(label: "past", date: date(2026, 12, 1))
+        let today = CountdownDate(label: "today", date: date(2026, 12, 20, 8))
+        let soon = CountdownDate(label: "soon", date: date(2026, 12, 25))
+        let later = CountdownDate(label: "later", date: date(2027, 2, 1))
+        #expect(DaysUntil.shown([later, soon, past], now: now, calendar: cal) == soon)
+        #expect(DaysUntil.shown([later, today, soon], now: now, calendar: cal) == today)
+        #expect(DaysUntil.shown([past, CountdownDate(label: "older", date: date(2026, 6, 1))], now: now, calendar: cal) == past)
+        #expect(DaysUntil.shown([], now: now, calendar: cal) == nil)
+    }
+
+    @Test func wordsForTheDayItselfAndAfterIt() {
+        #expect(DaysUntil.headline(days: 0) == "Today")
+        #expect(DaysUntil.headline(days: 12) == "12")
+        #expect(DaysUntil.headline(days: -3) == "3")
+        #expect(DaysUntil.caption(days: 5) == "days to go")
+        #expect(DaysUntil.caption(days: 1) == "day to go")
+        #expect(DaysUntil.caption(days: -1) == "day ago")
+        #expect(DaysUntil.caption(days: -9) == "days ago")
+        #expect(DaysUntil.unit(days: 0) == "now")
+    }
+
+    @Test func datesAreRememberedAndKeptInOrder() {
+        let defaults = freshDefaults()
+        let state = DaysUntilState(defaults: defaults)
+        #expect(state.items.isEmpty)
+        state.add(label: "Later", date: date(2027, 5, 1))
+        state.add(label: "Sooner", date: date(2027, 1, 1))
+        let again = DaysUntilState(defaults: defaults)
+        #expect(again.items.map(\.label) == ["Sooner", "Later"])
+        var edited = again.items[0]
+        edited.label = "Renamed"
+        again.update(edited)
+        #expect(DaysUntilState(defaults: defaults).items.map(\.label) == ["Renamed", "Later"])
+        again.remove(again.items[1])
+        #expect(DaysUntilState(defaults: defaults).items.count == 1)
+    }
+
+    @Test func aSavedModuleListWithoutItStaysWithoutIt() {
+        let defaults = freshDefaults()
+        defaults.set(["clock", "timer", "ip"], forKey: "modules")
+        let deck = DeckState(defaults: defaults)
+        #expect(!deck.enabled.contains(.daysUntil))
+        #expect(deck.closedModules == [.daysUntil])
+    }
+}

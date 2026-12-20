@@ -28,6 +28,7 @@ this project grew out of.
 | **Clock** | Clock with the weekday and date, with a choice of two faces: analog, or Orbit (the hour and a minute trace) |
 | **Timer** | Countdown ring. Click 5, 10, 15, 25, 30 or 60 min to start; pause, add a minute or cancel while it runs |
 | **IP** | Flag, address and country of your public IP, so you can see at a glance whether a VPN is on. Warns on a WebRTC leak. Open the drop-down for the public and WebRTC addresses |
+| **Days until** | Days left until a date you pick, with a label (a trip, a deadline). Right-click for **Add date…**, and **Edit…** or **Delete** for each one; dates are remembered. With several dates it shows the nearest one still to come; on the day it says "Today", and after the last one has passed it counts the days ago. Minimizes to a round badge. Switched off at first on an existing install: turn it on from the **+** button or the Modules menu |
 
 Planned: Pomodoro, weather for your city, calendar.
 For a CPU and RAM monitor, see [Ring Meter](https://github.com/meysammahfouzi/ring-meter-mac),
@@ -117,6 +118,8 @@ Sources/DeskWidgets/
   SevenSegment.swift   the digital clock's digits
   Reveal.swift         the pop-in animation of the hover controls
   ClockDatePanel.swift   today's date by the minimized clock
+  DaysUntilState.swift   the dates, the day count and the add/edit dialog
+  DaysUntilViews.swift   the Days until widget and its round badge
   ClockViews.swift     Clock widget (and a time zones panel, not shown yet)
   TimerState.swift     countdown logic, alert sound and notification
   TimerViews.swift     Timer widget: ring, preset and control buttons

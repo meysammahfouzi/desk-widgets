@@ -20,7 +20,7 @@ struct HoverControls: View {
             if !deck.closedModules.isEmpty {
                 CircleButton(symbolName: "plus", size: size, fill: ink.strong.opacity(0.18), symbol: ink.strong,
                              label: "Add a widget") { AddMenu.show(deck: deck) }
-                    .reveal(hover.isHovering, order: module == .ip ? 2 : module == .clock ? 4 : 3)
+                    .reveal(hover.isHovering, order: module == .ip || module == .daysUntil ? 2 : module == .clock ? 4 : 3)
             }
             if module == .ip {
                 RefreshButton(size: size, fill: ink.strong.opacity(0.18), symbol: ink.strong)

@@ -14,6 +14,7 @@ struct CompactView: View {
             case .timer:
                 if window.round { TimerDial() } else { TimerProgressBar() }
             case .ip: IPBadge()
+            case .daysUntil: DaysUntilBadge()
             }
         }
         .frame(width: size.width, height: size.height)
@@ -151,7 +152,7 @@ struct IPBadge: View {
     }
 }
 
-private extension View {
+extension View {
     /// The soft shadow a round badge casts, in place of the window's own.
     func badgeShadow() -> some View {
         background(Circle().fill(Color.black.opacity(0.2)).blur(radius: 2.5).offset(y: 1.5)

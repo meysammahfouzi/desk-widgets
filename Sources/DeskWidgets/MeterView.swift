@@ -120,6 +120,7 @@ struct ScaledMeter: View {
                             ))
                         }
                     } }
+                    if module == .daysUntil { DaysUntilMenu() }
                     if Module.allCases.count > 1 {
                         Menu("Modules") {
                             ForEach(Module.allCases) { module in
@@ -148,6 +149,7 @@ struct MeterView: View {
             case .clock: ClockFace()
             case .timer: TimerFace()
             case .ip: IPFace()
+            case .daysUntil: DaysUntilFace()
             }
         }
         .padding(14)
@@ -323,6 +325,7 @@ struct DrawerView: View {
         case .clock: ZonesPanel()
         case .timer: EmptyView()
         case .ip: IPPanel()
+        case .daysUntil: EmptyView()
         }
     }
 }
@@ -378,5 +381,32 @@ struct ListPanel: View {
         .padding(.vertical, 10)
         .frame(width: WidgetLayout.widget.width, height: WidgetLayout.trayHeight, alignment: .topLeading)
         .background(PanelBackground())
+    }
+}
+
+/// The right-click entries of the Days until widget: add a date, and edit or delete each one.
+struct DaysUntilMenu: View {
+    @ObservedObject private var state = DaysUntilState.shared
+
+    var body: some View {
+        Button("Add date…") {
+            if let r = DaysUntilEditor.ask(title: "Add a date", label: "", date: Date()) {
+                state.add(label: r.label, date: r.date)
+            }
+        }
+        ForEach(state.items) { item in
+            Menu(item.label.isEmpty ? item.date.formatted(date: .abbreviated, time: .omitted) : item.label) {
+                Button("Edit…") {
+                    if let r = DaysUntilEditor.ask(title: "Edit date", label: item.label, date: item.date) {
+                        var changed = item
+                        changed.label = r.label
+                        changed.date = r.date
+                        state.update(changed)
+                    }
+                }
+                Button("Delete") { state.remove(item) }
+            }
+        }
+        Divider()
     }
 }
